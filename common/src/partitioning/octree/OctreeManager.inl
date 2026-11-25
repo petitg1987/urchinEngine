@@ -246,7 +246,9 @@ template<class T> template<class FILTER> void OctreeManager<T>::getOctreeablesIn
     ScopeProfiler sp(Profiler::graphic(), "getOctreeables");
 
     browseNodes.clear();
-    browseNodes.push_back(mainOctree.get());
+    if (mainOctree->hasOctreeablesInSubtree()) {
+        browseNodes.push_back(mainOctree.get());
+    }
     for (std::size_t i = 0; i < browseNodes.size(); ++i) {
         const Octree<T>* octree = browseNodes[i];
 
@@ -263,7 +265,9 @@ template<class T> template<class FILTER> void OctreeManager<T>::getOctreeablesIn
                 }
             } else {
                 for (auto& child : octree->getChildren()) {
-                    browseNodes.push_back(child.get());
+                    if (child->hasOctreeablesInSubtree()) {
+                        browseNodes.push_back(child.get());
+                    }
                 }
             }
         }

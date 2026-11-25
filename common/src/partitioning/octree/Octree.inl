@@ -1,5 +1,7 @@
-template<class T> Octree<T>::Octree(const Point3<float>& position, const Vector3<float>& size, float minSize) :
-        bbox(AABBox(position, size)) {
+template<class T> Octree<T>::Octree(const Point3<float>& position, const Vector3<float>& size, float minSize, Octree* parent) :
+        parent(parent),
+        bbox(AABBox(position, size)),
+        subtreeOctreeablesCount(0) {
     Vector3<float> sizeChild = size;
     std::vector splitX = {position.X};
     std::vector splitY = {position.Y};
@@ -26,7 +28,7 @@ template<class T> Octree<T>::Octree(const Point3<float>& position, const Vector3
             for (float yValue : splitY) {
                 for (float zValue : splitZ) {
                     Point3 positionChild(xValue, yValue, zValue);
-                    children.push_back(std::make_unique<Octree>(positionChild, sizeChild, minSize));
+                    children.push_back(std::make_unique<Octree>(positionChild, sizeChild, minSize, this));
                 }
             }
         }
@@ -50,6 +52,10 @@ template<class T> bool Octree<T>::isLeaf() const {
     return bIsLeaf;
 }
 
+template<class T> bool Octree<T>::hasOctreeablesInSubtree() const {
+    return subtreeOctreeablesCount > 0;
+}
+
 template<class T> const std::vector<std::unique_ptr<Octree<T>>>& Octree<T>::getChildren() const {
     return children;
 }
@@ -66,6 +72,7 @@ template<class T> void Octree<T>::addOctreeable(std::shared_ptr<T> octreeable, b
     if (addRef) {
         octreeablePtr->addRefOctree(this);
     }
+    incrementSubtreeOctreeablesCount();
 }
 
 template<class T> std::shared_ptr<T> Octree<T>::removeOctreeable(T* octreeable, bool removeRef) {
@@ -78,7 +85,21 @@ template<class T> std::shared_ptr<T> Octree<T>::removeOctreeable(T* octreeable, 
         if (removeRef) {
             octreeable->removeRefOctree(this);
         }
+        decrementSubtreeOctreeablesCount();
         return removedOctreeable;
     }
     return std::shared_ptr<T>(nullptr);
+}
+
+template<class T> void Octree<T>::incrementSubtreeOctreeablesCount() {
+    for (Octree* node = this; node != nullptr; node = node->parent) {
+        ++node->subtreeOctreeablesCount;
+    }
+}
+
+template<class T> void Octree<T>::decrementSubtreeOctreeablesCount() {
+    for (Octree* node = this; node != nullptr; node = node->parent) {
+        assert(node->subtreeOctreeablesCount > 0);
+        --node->subtreeOctreeablesCount;
+    }
 }
