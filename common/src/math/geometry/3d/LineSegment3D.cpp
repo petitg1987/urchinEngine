@@ -93,7 +93,7 @@ namespace urchin {
     }
 
     template<class T> std::ostream& operator <<(std::ostream& stream, const LineSegment3D<T>& l) {
-        return stream << l.getA().X << " " << l.getA().Y << " " << l.getA().Z << " - " << l.getB().X << " " << l.getB().Y << " " << l.getB().Z ;
+        return stream << l.getA() << " - " << l.getB();
     }
 
     //explicit template

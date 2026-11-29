@@ -576,7 +576,7 @@ namespace urchin {
     }
 
     template<class T> std::ostream& operator <<(std::ostream& stream, const Quaternion<T>& q) {
-        return stream << q.X << " " << q.Y << " " << q.Z << " " << q.W;
+        return stream << q.X << ", " << q.Y << ", " << q.Z << ", " << q.W;
     }
 
     //explicit template

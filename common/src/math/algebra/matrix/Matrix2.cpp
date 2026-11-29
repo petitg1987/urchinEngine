@@ -161,8 +161,8 @@ namespace urchin {
 
     template<class T> std::ostream& operator <<(std::ostream& stream, const Matrix2<T>& m) {
         stream.setf(std::ios::left);
-        stream << std::setw(10) << m.a11 << " " << std::setw(10) << m.a12 << std::endl;
-        stream << std::setw(10) << m.a21 << " " << std::setw(10) << m.a22;
+        stream << std::setw(10) << m.a11 << ", " << std::setw(10) << m.a12 << std::endl;
+        stream << std::setw(10) << m.a21 << ", " << std::setw(10) << m.a22;
 
         return stream;
     }
