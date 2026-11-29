@@ -29,7 +29,7 @@ namespace urchin {
 
             void onCameraProjectionUpdate(const Camera&);
 
-            void refreshInputTexture(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
 
             void updateConfig(const Config&);
             const Config& getConfig() const;

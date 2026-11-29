@@ -19,7 +19,7 @@ namespace urchin {
             void setThickness(float);
             float getThickness() const;
 
-            void refreshTexture(unsigned int, unsigned int);
+            void refreshRenderer(unsigned int, unsigned int);
             const std::shared_ptr<Texture>& getOutlineMaskTexture() const;
 
             void replaceAllModels(std::span<Model* const>);

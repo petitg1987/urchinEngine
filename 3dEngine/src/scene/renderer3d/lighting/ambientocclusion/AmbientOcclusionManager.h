@@ -42,7 +42,7 @@ namespace urchin {
 
             void onCameraProjectionUpdate(const Camera&);
 
-            void refreshInputTextures(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
 
             float getAmbientOcclusionStrength() const;
 

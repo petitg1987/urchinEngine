@@ -35,7 +35,7 @@ namespace urchin {
         }
     }
 
-    void ReflectionApplier::refreshInputTexture(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& normalAndAmbientTexture,
+    void ReflectionApplier::refreshRenderer(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& normalAndAmbientTexture,
                                                 const std::shared_ptr<Texture>& materialAndMaskTexture, const std::shared_ptr<Texture>& sceneTexture) {
         if (depthTexture.get() != this->depthTexture.get()
                 || normalAndAmbientTexture.get() != this->normalAndAmbientTexture.get()

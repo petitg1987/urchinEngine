@@ -22,7 +22,7 @@ namespace urchin {
             BloomEffectApplier(const Config&, bool);
             ~BloomEffectApplier();
 
-            void refreshInputTexture(const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&);
             const std::shared_ptr<Texture>& getOutputTexture() const;
 
             void updateConfig(const Config&);
@@ -32,7 +32,7 @@ namespace urchin {
 
         private:
             void checkConfig() const;
-            void refreshRenderers();
+            void rebuildRenderers();
             void clearRenderers();
 
             static constexpr float UP_SAMPLE_SCALE = 0.95f;

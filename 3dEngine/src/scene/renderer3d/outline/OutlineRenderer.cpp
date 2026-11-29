@@ -33,22 +33,24 @@ namespace urchin {
         return thickness;
     }
 
-    void OutlineRenderer::refreshTexture(unsigned int sceneWidth, unsigned int sceneHeight) {
-        modelSetDisplayer.reset();
+    void OutlineRenderer::refreshRenderer(unsigned int sceneWidth, unsigned int sceneHeight) {
+        if (!outlineMaskTexture || outlineMaskTexture->getWidth() != sceneWidth || outlineMaskTexture->getHeight() != sceneHeight) {
+            modelSetDisplayer.reset();
 
-        outlineMaskTexture = Texture::buildNoData("outline mask", sceneWidth, sceneHeight, TextureFormat::GRAYSCALE_8_UINT_NORM);
-        if (renderTarget) {
-            renderTarget->resetOutput();
-        } else {
-            renderTarget = std::make_unique<OffscreenRender>("outline mask", isTestMode, RenderTarget::NO_DEPTH_ATTACHMENT);
+            outlineMaskTexture = Texture::buildNoData("outline mask", sceneWidth, sceneHeight, TextureFormat::GRAYSCALE_8_UINT_NORM);
+            if (renderTarget) {
+                renderTarget->resetOutput();
+            } else {
+                renderTarget = std::make_unique<OffscreenRender>("outline mask", isTestMode, RenderTarget::NO_DEPTH_ATTACHMENT);
+            }
+            renderTarget->addOutputTexture(outlineMaskTexture, LoadType::LOAD_CLEAR, Vector4(0.0f, 0.0f, 0.0f, 0.0f));
+            renderTarget->initialize();
+
+            modelSetDisplayer = std::make_unique<ModelSetDisplayer>(DisplayMode::DEFAULT_MODE);
+            modelSetDisplayer->setupShader("modelFirstPass.vert.spv", "modelOutlineMask.frag.spv", std::unique_ptr<ShaderConstants>(nullptr));
+            modelSetDisplayer->setupDepthOperations(false, false);
+            modelSetDisplayer->initialize(*renderTarget);
         }
-        renderTarget->addOutputTexture(outlineMaskTexture, LoadType::LOAD_CLEAR, Vector4(0.0f, 0.0f, 0.0f, 0.0f));
-        renderTarget->initialize();
-
-        modelSetDisplayer = std::make_unique<ModelSetDisplayer>(DisplayMode::DEFAULT_MODE);
-        modelSetDisplayer->setupShader("modelFirstPass.vert.spv", "modelOutlineMask.frag.spv", std::unique_ptr<ShaderConstants>(nullptr));
-        modelSetDisplayer->setupDepthOperations(false, false);
-        modelSetDisplayer->initialize(*renderTarget);
     }
 
     const std::shared_ptr<Texture>& OutlineRenderer::getOutlineMaskTexture() const {

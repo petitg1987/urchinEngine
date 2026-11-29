@@ -14,6 +14,7 @@ namespace urchin {
     }
 
     std::shared_ptr<TextureReader> TextureReader::build(std::shared_ptr<Texture> texture, TextureParam textureParam) {
+        assert(texture);
         return std::shared_ptr<TextureReader>(new TextureReader(std::move(texture), std::move(textureParam)));
     }
 

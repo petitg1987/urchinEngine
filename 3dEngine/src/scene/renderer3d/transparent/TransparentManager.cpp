@@ -20,7 +20,7 @@ namespace urchin {
         createOrUpdateRendering();
     }
 
-    void TransparentManager::refreshInputTextures(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& sceneTexture) {
+    void TransparentManager::refreshRenderer(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& sceneTexture) {
         if (depthTexture.get() != this->depthTexture.get() || sceneTexture.get() != this->sceneTexture.get()) {
             this->sceneWidth = depthTexture->getWidth();
             this->sceneHeight = depthTexture->getHeight();

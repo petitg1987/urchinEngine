@@ -431,9 +431,7 @@ namespace urchin {
         deferredFirstPassOffscreenRender->addOutputTexture(materialAndMaskTexture);
         deferredFirstPassOffscreenRender->initialize();
 
-        //TODO right place ?
-        //outline mask
-        outlineRenderer.refreshTexture(renderingSceneWidth, renderingSceneHeight);
+        outlineRenderer.refreshRenderer(renderingSceneWidth, renderingSceneHeight);
 
         //deferred second pass
         illuminatedTexture = Texture::buildNoData("illuminated scene", renderingSceneWidth, renderingSceneHeight, VisualConfig::SCENE_HDR_TEXTURE_FORMAT);
@@ -515,29 +513,29 @@ namespace urchin {
 
         //refresh input textures
         if (sceneInfo.isAmbientOcclusionActivated == UG_TRUE) {
-            ambientOcclusionManager.refreshInputTextures(deferredFirstPassRenderTarget->getDepthTexture(), normalAndAmbientTexture);
+            ambientOcclusionManager.refreshRenderer(deferredFirstPassRenderTarget->getDepthTexture(), normalAndAmbientTexture);
         }
 
         std::shared_ptr<Texture> currentSceneTexture = illuminatedTexture;
 
-        bloomEffectApplier.refreshInputTexture(currentSceneTexture);
+        bloomEffectApplier.refreshRenderer(currentSceneTexture);
         currentSceneTexture = bloomEffectApplier.getOutputTexture();
 
         if (isReflectionActivated) {
-            reflectionApplier.refreshInputTexture(deferredFirstPassRenderTarget->getDepthTexture(), normalAndAmbientTexture, materialAndMaskTexture, currentSceneTexture);
+            reflectionApplier.refreshRenderer(deferredFirstPassRenderTarget->getDepthTexture(), normalAndAmbientTexture, materialAndMaskTexture, currentSceneTexture);
             currentSceneTexture = reflectionApplier.getOutputTexture();
         }
 
-        transparentManager.refreshInputTextures(deferredFirstPassRenderTarget->getDepthTexture(), currentSceneTexture);
+        transparentManager.refreshRenderer(deferredFirstPassRenderTarget->getDepthTexture(), currentSceneTexture);
         currentSceneTexture = transparentManager.getOutputTexture();
 
         if (isAntiAliasingActivated) {
             antiAliasingApplier.applyCameraJitter(*camera, deferredFirstPassRenderTarget->getDepthTexture()->getWidth(), deferredFirstPassRenderTarget->getDepthTexture()->getHeight());
-            antiAliasingApplier.refreshInputTexture(deferredFirstPassRenderTarget->getDepthTexture(), currentSceneTexture);
+            antiAliasingApplier.refreshRenderer(deferredFirstPassRenderTarget->getDepthTexture(), currentSceneTexture);
             currentSceneTexture = antiAliasingApplier.getOutputTexture();
         }
 
-        outputRenderer.refreshInputTexture(currentSceneTexture);
+        outputRenderer.refreshRenderer(currentSceneTexture);
 
         //refresh the model occlusion culler
         modelOcclusionCuller.refresh();

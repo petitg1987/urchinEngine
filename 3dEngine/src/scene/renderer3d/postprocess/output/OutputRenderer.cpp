@@ -14,7 +14,7 @@ namespace urchin {
         clearRenderingObjects();
     }
 
-    void OutputRenderer::refreshInputTexture(const std::shared_ptr<Texture>& sceneTexture) {
+    void OutputRenderer::refreshRenderer(const std::shared_ptr<Texture>& sceneTexture) {
         if (!this->sceneTexture) {
             this->sceneTexture = sceneTexture;
             createOrUpdateRenderingObjects();

@@ -11,7 +11,7 @@ namespace urchin {
             OutputRenderer(RenderTarget&, float);
             ~OutputRenderer();
 
-            void refreshInputTexture(const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&);
             const std::shared_ptr<Texture>& getInputTexture() const;
             void onGammaFactorUpdate(float);
 

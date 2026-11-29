@@ -28,7 +28,7 @@ namespace urchin {
         }
     }
 
-    void FxaaApplier::refreshInputTexture(const std::shared_ptr<Texture>& inputTexture) {
+    void FxaaApplier::refreshRenderer(const std::shared_ptr<Texture>& inputTexture) {
         if (inputTexture.get() != this->inputTexture.get()) {
             this->inputTexture = inputTexture;
 

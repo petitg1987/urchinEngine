@@ -15,7 +15,7 @@ namespace urchin {
 
             void onCameraProjectionUpdate(const Camera&);
 
-            void refreshInputTextures(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
             const ModelSetDisplayer& getModelSetDisplayer() const;
             void replaceAllModels(const std::vector<Model*>&) const;
             void removeModel(Model*) const;

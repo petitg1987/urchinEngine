@@ -28,15 +28,15 @@ namespace urchin {
         clearRenderers();
     }
 
-    void BloomEffectApplier::refreshInputTexture(const std::shared_ptr<Texture>& inputHdrTexture) {
+    void BloomEffectApplier::refreshRenderer(const std::shared_ptr<Texture>& inputHdrTexture) {
         if (!this->inputHdrTexture) {
             this->inputHdrTexture = inputHdrTexture;
-            refreshRenderers();
+            rebuildRenderers();
         } else if (inputHdrTexture.get() != this->inputHdrTexture.get()) {
             bool sizeUpdated = this->inputHdrTexture->getWidth() != inputHdrTexture->getWidth() || this->inputHdrTexture->getHeight() != inputHdrTexture->getHeight();
             this->inputHdrTexture = inputHdrTexture;
             if (sizeUpdated) {
-                refreshRenderers();
+                rebuildRenderers();
             } else {
                 preFilterCompute->updateUniformTextureReader(PF_INPUT_TEX_UNIFORM_BINDING, TextureReader::build(this->inputHdrTexture, TextureParam::buildLinear()));
                 combineRenderer->updateUniformTextureReader(CR_HDR_TEX_UNIFORM_BINDING, TextureReader::build(this->inputHdrTexture, TextureParam::buildLinear()));
@@ -48,7 +48,7 @@ namespace urchin {
         return bloomCombineTexture;
     }
 
-    void BloomEffectApplier::refreshRenderers() {
+    void BloomEffectApplier::rebuildRenderers() {
         //clear existing
         clearRenderers();
 
@@ -178,7 +178,7 @@ namespace urchin {
             this->config = config;
             checkConfig();
 
-            refreshRenderers();
+            rebuildRenderers();
         }
     }
 

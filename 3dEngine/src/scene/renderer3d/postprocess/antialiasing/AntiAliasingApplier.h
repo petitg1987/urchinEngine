@@ -21,7 +21,7 @@ namespace urchin {
 
             void applyCameraJitter(Camera&, unsigned int, unsigned int);
 
-            void refreshInputTexture(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
+            void refreshRenderer(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
             bool useDepthTexture() const;
             const std::shared_ptr<Texture>& getOutputTexture() const;
 

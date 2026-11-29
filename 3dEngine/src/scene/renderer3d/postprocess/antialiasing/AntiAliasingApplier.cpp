@@ -16,9 +16,9 @@ namespace urchin {
         }
     }
 
-    void AntiAliasingApplier::refreshInputTexture(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& inputTexture) {
-        taaApplier.refreshInputTexture(depthTexture, inputTexture);
-        fxaaApplier.refreshInputTexture(inputTexture);
+    void AntiAliasingApplier::refreshRenderer(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& inputTexture) {
+        taaApplier.refreshRenderer(depthTexture, inputTexture);
+        fxaaApplier.refreshRenderer(inputTexture);
     }
 
     bool AntiAliasingApplier::useDepthTexture() const {

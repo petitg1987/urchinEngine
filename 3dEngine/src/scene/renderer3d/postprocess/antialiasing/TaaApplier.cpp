@@ -43,7 +43,7 @@ namespace urchin {
         camera.applyJitter(currentJitter);
     }
 
-    void TaaApplier::refreshInputTexture(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& sceneTexture) {
+    void TaaApplier::refreshRenderer(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& sceneTexture) {
         if (depthTexture.get() != this->depthTexture.get() || sceneTexture.get() != this->sceneTexture.get()) {
             this->depthTexture = depthTexture;
             this->sceneTexture = sceneTexture;

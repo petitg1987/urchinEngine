@@ -35,7 +35,7 @@ namespace urchin {
         createOrUpdateRenderingObjects();
     }
 
-    void AmbientOcclusionManager::refreshInputTextures(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& normalAndAmbientTexture) {
+    void AmbientOcclusionManager::refreshRenderer(const std::shared_ptr<Texture>& depthTexture, const std::shared_ptr<Texture>& normalAndAmbientTexture) {
         if (depthTexture.get() != this->depthTexture.get() || normalAndAmbientTexture.get() != this->normalAndAmbientTexture.get()) {
             this->sceneResolution = Vector2((float)depthTexture->getWidth(), (float)depthTexture->getHeight());
             this->depthTexture = depthTexture;
