@@ -13,6 +13,7 @@
 #include "scene/renderer3d/postprocess/bloom/BloomEffectApplier.h"
 #include "scene/renderer3d/postprocess/output/OutputRenderer.h"
 #include "scene/renderer3d/transparent/TransparentManager.h"
+#include "scene/renderer3d/outline/OutlineRenderer.h"
 #include "scene/renderer3d/lighting/ambientocclusion/AmbientOcclusionManager.h"
 #include "scene/renderer3d/lighting/shadow/ShadowManager.h"
 #include "scene/renderer3d/model/Model.h"
@@ -54,6 +55,7 @@ namespace urchin {
             bool isAmbientOcclusionActivated() const;
             AmbientOcclusionManager& getAmbientOcclusionManager();
             TransparentManager& getTransparentManager();
+            OutlineRenderer& getOutlineRenderer();
             void activateAntiAliasing(bool);
             AntiAliasingApplier& getAntiAliasingApplier();
             BloomEffectApplier& getBloomEffectApplier();
@@ -123,14 +125,17 @@ namespace urchin {
             static constexpr uint32_t LIGHTS_DATA_STORAGE_BUFFER_BINDING = 2;
             static constexpr uint32_t SM_PROJ_VIEW_MATRICES_UNIFORM_BINDING = 3;
             static constexpr uint32_t SM_INFO_UNIFORM_BINDING = 4;
-            static constexpr uint32_t FOG_UNIFORM_BINDING = 5;
-            static constexpr uint32_t DEPTH_TEX_UNIFORM_BINDING = 6;
-            static constexpr uint32_t ALBEDO_EMISSIVE_TEX_UNIFORM_BINDING = 7;
-            static constexpr uint32_t NORMAL_AMBIENT_TEX_UNIFORM_BINDING = 8;
-            static constexpr uint32_t MATERIAL_MASK_TEX_UNIFORM_BINDING = 9;
-            static constexpr uint32_t AO_TEX_UNIFORM_BINDING = 10;
-            static constexpr uint32_t SM_TEX_UNIFORM_BINDING = 11;
-            static constexpr uint32_t SM_OFFSET_TEX_UNIFORM_BINDING = 12;
+            static constexpr uint32_t OUTLINE_UNIFORM_BINDING = 5;
+            static constexpr uint32_t FOG_UNIFORM_BINDING = 6;
+            static constexpr uint32_t DEPTH_TEX_UNIFORM_BINDING = 7;
+            static constexpr uint32_t ALBEDO_EMISSIVE_TEX_UNIFORM_BINDING = 8;
+            static constexpr uint32_t NORMAL_AMBIENT_TEX_UNIFORM_BINDING = 9;
+            static constexpr uint32_t MATERIAL_MASK_TEX_UNIFORM_BINDING = 10;
+            static constexpr uint32_t AO_TEX_UNIFORM_BINDING = 11;
+            static constexpr uint32_t SM_TEX_UNIFORM_BINDING = 12;
+            static constexpr uint32_t SM_OFFSET_TEX_UNIFORM_BINDING = 13;
+            static constexpr uint32_t OUTLINE_MASK_TEX_UNIFORM_BINDING = 14;
+
 
             //scene properties
             RenderTarget& finalRenderTarget;
@@ -158,6 +163,7 @@ namespace urchin {
             LightManager lightManager;
             AmbientOcclusionManager ambientOcclusionManager;
             ShadowManager shadowManager;
+            OutlineRenderer outlineRenderer;
 
             std::shared_ptr<Texture> albedoAndEmissiveTexture;
             std::shared_ptr<Texture> normalAndAmbientTexture;

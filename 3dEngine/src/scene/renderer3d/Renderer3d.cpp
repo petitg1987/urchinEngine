@@ -45,6 +45,7 @@ namespace urchin {
             lightManager(LightManager()),
             ambientOcclusionManager(AmbientOcclusionManager(visualConfig.getAmbientOcclusionConfig(), finalRenderTarget.isTestMode())),
             shadowManager(ShadowManager(visualConfig.getShadowConfig(), lightManager, modelOcclusionCuller)),
+            outlineRenderer(OutlineRenderer(finalRenderTarget.isTestMode())),
 
             //deferred second pass
             deferredSecondPassRenderTarget(std::make_unique<OffscreenRender>("deferred rendering - second pass", finalRenderTarget.isTestMode(), RenderTarget::NO_DEPTH_ATTACHMENT)),
@@ -188,6 +189,10 @@ namespace urchin {
         return transparentManager;
     }
 
+    OutlineRenderer& Renderer3d::getOutlineRenderer() {
+        return outlineRenderer;
+    }
+
     void Renderer3d::activateAntiAliasing(bool isAntiAliasingActivated) {
         this->isAntiAliasingActivated = isAntiAliasingActivated;
     }
@@ -256,6 +261,7 @@ namespace urchin {
             shadowManager.removeModel(model);
             transparentManager.removeModel(model);
             modelSetDisplayer->unregisterModel(model);
+            outlineRenderer.removeModel(model);
             unregisterModelForAnimation(*model);
             unregisterModelForBillboarding(*model);
             return modelOcclusionCuller.removeModel(model);
@@ -425,6 +431,10 @@ namespace urchin {
         deferredFirstPassOffscreenRender->addOutputTexture(materialAndMaskTexture);
         deferredFirstPassOffscreenRender->initialize();
 
+        //TODO right place ?
+        //outline mask
+        outlineRenderer.refreshTexture(renderingSceneWidth, renderingSceneHeight);
+
         //deferred second pass
         illuminatedTexture = Texture::buildNoData("illuminated scene", renderingSceneWidth, renderingSceneHeight, VisualConfig::SCENE_HDR_TEXTURE_FORMAT);
         if (deferredSecondPassRenderTarget) {
@@ -453,6 +463,7 @@ namespace urchin {
         lightManager.setupDeferredSecondPassRenderer(deferredSecondPassRendererBuilder, LIGHTS_DATA_STORAGE_BUFFER_BINDING);
         shadowManager.setupDeferredSecondPassRenderer(deferredSecondPassRendererBuilder, SM_PROJ_VIEW_MATRICES_UNIFORM_BINDING, SM_INFO_UNIFORM_BINDING);
         fogContainer.setupDeferredSecondPassRenderer(deferredSecondPassRendererBuilder, FOG_UNIFORM_BINDING);
+        outlineRenderer.setupDeferredSecondPassRenderer(deferredSecondPassRendererBuilder, OUTLINE_UNIFORM_BINDING);
 
         std::vector<std::shared_ptr<TextureReader>> shadowMapTextureReaders;
         shadowMapTextureReaders.reserve(shadowManager.getMaxLightsWithShadow());
@@ -467,6 +478,7 @@ namespace urchin {
                 ->addUniformTextureReader(AO_TEX_UNIFORM_BINDING, TextureReader::build(Texture::buildEmptyGreyscale8Bits("empty AO"), TextureParam::buildNearest()))
                 ->addUniformTextureReaderArray(SM_TEX_UNIFORM_BINDING, shadowMapTextureReaders)
                 ->addUniformTextureReader(SM_OFFSET_TEX_UNIFORM_BINDING, TextureReader::build(Texture::buildEmptyArrayRg32Bits("empty SM offset"), TextureParam::buildNearest()))
+                ->addUniformTextureReader(OUTLINE_MASK_TEX_UNIFORM_BINDING, TextureReader::build(outlineRenderer.getOutlineMaskTexture(), TextureParam::buildNearest()))
                 ->enableCommandBufferRefreshEachFrame() //workaround for Nvidia driver bug: see method documentation
                 ->build();
 
@@ -559,6 +571,7 @@ namespace urchin {
 
             //update models (must be done after the animations because it can change the ModelDisplayable#computeInstanceId)
             modelSetDisplayer->setModelsToDisplay(modelsInFrustum);
+            outlineRenderer.replaceAllModels(modelsInFrustum);
             transparentManager.replaceAllModels(modelsInFrustum);
 
             bufferUploadBatch.flush();
@@ -601,6 +614,12 @@ namespace urchin {
         geometryContainer.prepareRendering(deferredRenderingOrder, camera->getProjectionViewMatrix());
 
         deferredFirstPassRenderTarget->render(frameCount, numDependenciesToFirstPassOutput);
+
+        //outline mask
+        if (outlineRenderer.hasOutlinedModels()) {
+            unsigned int numDependenciesToOutlineMask = 1; //second pass
+            outlineRenderer.updateOutlineMask(frameCount, numDependenciesToOutlineMask, *camera);
+        }
 
         //deferred ambient occlusion
         if (sceneInfo.isAmbientOcclusionActivated == UG_TRUE) {
@@ -679,6 +698,8 @@ namespace urchin {
             shadowManager.loadShadowMaps(*deferredSecondPassRenderer, SM_PROJ_VIEW_MATRICES_UNIFORM_BINDING, SM_INFO_UNIFORM_BINDING, SM_TEX_UNIFORM_BINDING,
                 SM_OFFSET_TEX_UNIFORM_BINDING);
         }
+
+        outlineRenderer.loadOutlineData(*deferredSecondPassRenderer, OUTLINE_UNIFORM_BINDING);
 
         deferredSecondPassRenderTarget->render(frameCount, numDependenciesToSecondPassOutput);
     }

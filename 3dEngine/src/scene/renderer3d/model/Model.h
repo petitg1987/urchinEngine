@@ -78,6 +78,8 @@ namespace urchin {
             uint8_t getLightMask() const;
             void setCullBehavior(CullBehavior);
             CullBehavior getCullBehavior() const;
+            void setOutlined(bool);
+            bool isOutlined() const;
             bool isOriginalVerticesOrUvUpdated() const;
             bool isMeshUpdated(unsigned int) const;
 
@@ -123,6 +125,7 @@ namespace urchin {
             ShadowBehavior shadowBehavior;
             uint8_t lightMask;
             CullBehavior cullBehavior;
+            bool outlined;
             std::vector<bool> meshesUpdated;
             bool originalVerticesOrUvUpdated;
     };

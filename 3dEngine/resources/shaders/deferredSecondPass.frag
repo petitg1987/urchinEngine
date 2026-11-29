@@ -40,8 +40,15 @@ layout(std140, set = 0, binding = 4) uniform ShadowInfo {
     int offsetSampleCount;
 } shadowInfo;
 
+//outline
+layout(std140, set = 0, binding = 5) uniform Outline {
+    bool hasOutline;
+    float thickness; //in pixels for a scene height of 1080 pixels
+    vec4 color;
+} outline;
+
 //fog
-layout(std140, set = 0, binding = 5) uniform Fog {
+layout(std140, set = 0, binding = 6) uniform Fog {
     bool hasFog;
     float density;
     float gradient;
@@ -50,13 +57,14 @@ layout(std140, set = 0, binding = 5) uniform Fog {
 } fog;
 
 //deferred textures
-layout(binding = 6) uniform sampler2D depthTex; //depth (32 bits)
-layout(binding = 7) uniform sampler2D albedoAndEmissiveTex; //albedo RGB (3 * 8 bits) + emissive factor (8 bits)
-layout(binding = 8) uniform sampler2D normalAndAmbientTex; //normal XYZ (3 * 8 bits) + ambient factor (8 bits)
-layout(binding = 9) uniform usampler2D materialAndMaskTex; //roughness (8 bits) + metalness (8 bits) + light mask (8 bits)
-layout(binding = 10) uniform sampler2D ambientOcclusionTex; //ambient occlusion (8 or 16 bits)
-layout(binding = 11) uniform sampler2DArray shadowMapTex[MAX_LIGHTS_WITH_SHADOW]; //shadow maps for each lights (32 bits * nbSplit * nbLight)
-layout(binding = 12) uniform sampler2DArray shadowMapOffsetTex; //shadow maps offset (32 bits)
+layout(binding = 7) uniform sampler2D depthTex; //depth (32 bits)
+layout(binding = 8) uniform sampler2D albedoAndEmissiveTex; //albedo RGB (3 * 8 bits) + emissive factor (8 bits)
+layout(binding = 9) uniform sampler2D normalAndAmbientTex; //normal XYZ (3 * 8 bits) + ambient factor (8 bits)
+layout(binding = 10) uniform usampler2D materialAndMaskTex; //roughness (8 bits) + metalness (8 bits) + light mask (8 bits)
+layout(binding = 11) uniform sampler2D ambientOcclusionTex; //ambient occlusion (8 or 16 bits)
+layout(binding = 12) uniform sampler2DArray shadowMapTex[MAX_LIGHTS_WITH_SHADOW]; //shadow maps for each lights (32 bits * nbSplit * nbLight)
+layout(binding = 13) uniform sampler2DArray shadowMapOffsetTex; //shadow maps offset (32 bits)
+layout(binding = 14) uniform sampler2D outlineMaskTex; //silhouette of the outlined models (8 bits)
 
 layout(location = 0) in vec2 texCoordinates;
 
@@ -231,8 +239,33 @@ vec3 fresnelSchlick(vec3 halfWay, vec3 vertexToCameraPos, vec3 baseReflectivity)
     return baseReflectivity + (1.0 - baseReflectivity) * pow(clamp(1.0 - VdotH, 0.0, 1.0), 5.0);
 }
 
+bool isOutlinePixel(ivec2 pixelCoordinate, vec2 sceneSize) {
+    if (texelFetch(outlineMaskTex, pixelCoordinate, 0).r > 0.5) {
+        return false;
+    }
+
+    int outlineThicknessInPixel = max(1, int(round(outline.thickness * sceneSize.y / 1080.0)));
+    ivec2 maxPixelCoordinate = ivec2(sceneSize) - 1;
+    const ivec2 directions[8] = ivec2[](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1));
+    for (int distance = 1; distance <= outlineThicknessInPixel; ++distance) {
+        for (int i = 0; i < 8; ++i) {
+            ivec2 neighborCoordinate = clamp(pixelCoordinate + directions[i] * distance, ivec2(0), maxPixelCoordinate);
+            if (texelFetch(outlineMaskTex, neighborCoordinate, 0).r > 0.5) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void main() {
     vec2 sceneSize = textureSize(depthTex, 0);
+    bool isOutline = outline.hasOutline && isOutlinePixel(ivec2(texCoordinates * sceneSize), sceneSize);
+    if (isOutline) {
+        fragColor = vec4(outline.color.rgb, 1.0);
+        return;
+    }
+
     float depthValue = texture(depthTex, texCoordinates).r;
     vec4 albedoAndEmissive = texture(albedoAndEmissiveTex, texCoordinates);
     uvec3 materialAndMaskValues = texelFetch(materialAndMaskTex, ivec2(texCoordinates * sceneSize), 0).rgb;

@@ -16,6 +16,7 @@ namespace urchin {
             shadowBehavior(ShadowBehavior::RECEIVER_AND_CASTER),
             lightMask(std::numeric_limits<uint8_t>::max()),
             cullBehavior(CullBehavior::CULL),
+            outlined(false),
             originalVerticesOrUvUpdated(false) {
         if (!meshesFilename.empty()) {
             auto constMeshes = ResourceRetriever::instance().getResource<ConstMeshes>(meshesFilename);
@@ -34,6 +35,7 @@ namespace urchin {
             shadowBehavior(ShadowBehavior::RECEIVER_AND_CASTER),
             lightMask(std::numeric_limits<uint8_t>::max()),
             cullBehavior(CullBehavior::CULL),
+            outlined(false),
             originalVerticesOrUvUpdated(false) {
         initialize();
     }
@@ -49,6 +51,7 @@ namespace urchin {
             shadowBehavior(model.getShadowBehavior()),
             lightMask(model.getLightMask()),
             cullBehavior(model.getCullBehavior()),
+            outlined(model.isOutlined()),
             originalVerticesOrUvUpdated(model.isOriginalVerticesOrUvUpdated()) {
         if (model.meshes) {
             meshes = std::make_unique<Meshes>(model.meshes->copyConstMeshesRef());
@@ -375,6 +378,14 @@ namespace urchin {
 
     uint8_t Model::getLightMask() const {
         return lightMask;
+    }
+
+    void Model::setOutlined(bool outlined) {
+        this->outlined = outlined;
+    }
+
+    bool Model::isOutlined() const {
+        return outlined;
     }
 
     void Model::setCullBehavior(CullBehavior cullBehavior) {
