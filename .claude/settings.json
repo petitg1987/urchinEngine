@@ -33,5 +33,18 @@
       "Read(~/.steam/**)",
       "Read(**/.env*)"
     ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && find . ../urchinEngineTest ../../photonEngineer ../../yms -mindepth 2 -type d -empty \\( -path '*/.claude/.cc-writes' -o -name .claude \\) -not -path './.claude/*' -not -path '../urchinEngineTest/.claude/*' -not -path '../../photonEngineer/.claude/*' -not -path '../../yms/.claude/*' -delete 2>/dev/null || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }
