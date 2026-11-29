@@ -22,11 +22,11 @@ namespace urchin {
     }
 
     /**
-     * TODO review this comment
-     * @param thickness Thickness of the outline in pixels for a scene height of 1080 pixels. The thickness is scaled according to the scene height (min. 1 pixel).
+     * @param thickness Thickness of the outline in pixels for a scene height of 1080 pixels. The thickness is scaled according to the scene height.
      */
     void OutlineRenderer::setThickness(float thickness) {
-        this->thickness = std::max(0.0f, thickness);
+        assert(thickness > 0.0f);
+        this->thickness = thickness;
     }
 
     float OutlineRenderer::getThickness() const {
