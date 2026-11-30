@@ -14,10 +14,12 @@ namespace urchin {
     class Scene {
         public:
             Scene(const std::vector<std::string>&, std::unique_ptr<SurfaceCreator>, std::unique_ptr<FramebufferSizeRetriever>, bool);
+            Scene(unsigned int, unsigned int);
             ~Scene();
 
             //scene properties
-            void updateVerticalSync(bool);
+            bool isTestMode() const;
+            void updateVerticalSync(bool) const;
             void onResize();
             unsigned int getSceneWidth() const;
             unsigned int getSceneHeight() const;
@@ -58,6 +60,8 @@ namespace urchin {
             void display();
 
         private:
+            ScreenRender& getScreenRenderTarget() const;
+
             void handleFpsLimiter();
             void computeDeltaTime();
             void resetDeltaTime();
@@ -82,7 +86,7 @@ namespace urchin {
             //renderer
             std::unique_ptr<GraphicsApiService> graphicsApiService;
             uint32_t frameCount;
-            ScreenRender screenRenderTarget;
+            std::unique_ptr<RenderTarget> renderTarget; //screen render target or offscreen render target in test mode
             std::vector<std::unique_ptr<Renderer3d>> renderers3d;
             Renderer3d* activeRenderer3d;
             std::vector<std::unique_ptr<UIRenderer>> uiRenderers;

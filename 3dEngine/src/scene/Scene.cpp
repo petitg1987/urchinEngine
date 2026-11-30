@@ -16,7 +16,7 @@ namespace urchin {
             deltaTimeInSec(0),
             fpsLimit(-1),
             frameCount(0),
-            screenRenderTarget(ScreenRender("screen", false, RenderTarget::NO_DEPTH_ATTACHMENT)),
+            renderTarget(std::make_unique<ScreenRender>("screen", false, RenderTarget::NO_DEPTH_ATTACHMENT)),
             activeRenderer3d(nullptr),
             activeUiRenderer(nullptr),
             gammaFactor(1.0f) {
@@ -29,8 +29,23 @@ namespace urchin {
         //initialize
         SignalHandler::instance().initialize();
         graphicsApiService = std::make_unique<GraphicsApiService>(windowRequiredExtensions, std::move(surfaceCreator), *this->framebufferSizeRetriever);
-        screenRenderTarget.updateVerticalSync(verticalSyncEnabled);
-        screenRenderTarget.initialize();
+        getScreenRenderTarget().updateVerticalSync(verticalSyncEnabled);
+        renderTarget->initialize();
+    }
+
+    Scene::Scene(unsigned int sceneWidth, unsigned int sceneHeight) :
+            i18nService(I18nService()),
+            sceneWidth(sceneWidth),
+            sceneHeight(sceneHeight),
+            deltaTimeInSec(0),
+            fpsLimit(-1),
+            frameCount(0),
+            renderTarget(std::make_unique<OffscreenRender>("screen", true, RenderTarget::NO_DEPTH_ATTACHMENT)),
+            activeRenderer3d(nullptr),
+            activeUiRenderer(nullptr),
+            gammaFactor(1.0f) {
+        resetDeltaTime();
+        static_cast<OffscreenRender&>(*renderTarget).setOutputSize(sceneWidth, sceneHeight, 1, false);
     }
 
     Scene::~Scene() {
@@ -45,29 +60,42 @@ namespace urchin {
         }
     }
 
-    void Scene::updateVerticalSync(bool verticalSyncEnabled) {
-        screenRenderTarget.updateVerticalSync(verticalSyncEnabled);
+    bool Scene::isTestMode() const {
+        return renderTarget->isTestMode();
+    }
+
+    ScreenRender& Scene::getScreenRenderTarget() const {
+        assert(!isTestMode());
+        return static_cast<ScreenRender&>(*renderTarget);
+    }
+
+    void Scene::updateVerticalSync(bool verticalSyncEnabled) const {
+        if (!isTestMode()) {
+            getScreenRenderTarget().updateVerticalSync(verticalSyncEnabled);
+        }
     }
 
     void Scene::onResize() {
-        unsigned int newSceneWidth = 0;
-        unsigned int newSceneHeight = 0;
-        framebufferSizeRetriever->getFramebufferSizeInPixel(newSceneWidth, newSceneHeight);
+        if (!isTestMode()) {
+            unsigned int newSceneWidth = 0;
+            unsigned int newSceneHeight = 0;
+            framebufferSizeRetriever->getFramebufferSizeInPixel(newSceneWidth, newSceneHeight);
 
-        if ((newSceneWidth != 0 && newSceneHeight != 0) && (sceneWidth != newSceneWidth || sceneHeight != newSceneHeight)) {
-            Logger::instance().logInfo("Resizing the scene to " + std::to_string(newSceneWidth) + "x" + std::to_string(newSceneHeight));
+            if ((newSceneWidth != 0 && newSceneHeight != 0) && (sceneWidth != newSceneWidth || sceneHeight != newSceneHeight)) {
+                Logger::instance().logInfo("Resizing the scene to " + std::to_string(newSceneWidth) + "x" + std::to_string(newSceneHeight));
 
-            //scene properties
-            this->sceneWidth = newSceneWidth;
-            this->sceneHeight = newSceneHeight;
+                //scene properties
+                this->sceneWidth = newSceneWidth;
+                this->sceneHeight = newSceneHeight;
 
-            //renderer
-            screenRenderTarget.onResize();
-            for (const auto& renderer3d : renderers3d) {
-                renderer3d->onResize(sceneWidth, sceneHeight);
-            }
-            for (const auto& uiRenderer : uiRenderers) {
-                uiRenderer->onResize(sceneWidth, sceneHeight);
+                //renderer
+                getScreenRenderTarget().onResize();
+                for (const auto& renderer3d : renderers3d) {
+                    renderer3d->onResize(sceneWidth, sceneHeight);
+                }
+                for (const auto& uiRenderer : uiRenderers) {
+                    uiRenderer->onResize(sceneWidth, sceneHeight);
+                }
             }
         }
     }
@@ -102,7 +130,7 @@ namespace urchin {
 
     void Scene::handleFpsLimiter() {
         ScopeProfiler sp(Profiler::graphic(), "fpsLimit");
-        if (fpsLimit > 0 && !screenRenderTarget.isVerticalSyncEnabled()) {
+        if (fpsLimit > 0 && !getScreenRenderTarget().isVerticalSyncEnabled()) {
             if (fpsLimitPreviousTime == MIN_TIME_POINT) [[unlikely]] {
                 fpsLimitPreviousTime = std::chrono::high_resolution_clock::now();
             } else {
@@ -149,7 +177,7 @@ namespace urchin {
     }
 
     Renderer3d& Scene::newRenderer3d(std::shared_ptr<Camera> camera, const VisualConfig& visualConfig, bool enable) {
-        auto renderer3d = std::make_unique<Renderer3d>(gammaFactor, screenRenderTarget, std::move(camera), visualConfig, i18nService);
+        auto renderer3d = std::make_unique<Renderer3d>(gammaFactor, *renderTarget, std::move(camera), visualConfig, i18nService);
 
         renderers3d.push_back(std::move(renderer3d));
         if (enable) {
@@ -178,7 +206,7 @@ namespace urchin {
     }
 
     UIRenderer& Scene::newUIRenderer(bool enable) {
-        auto uiRenderer = std::make_unique<UIRenderer>(gammaFactor, screenRenderTarget, i18nService);
+        auto uiRenderer = std::make_unique<UIRenderer>(gammaFactor, *renderTarget, i18nService);
 
         uiRenderers.push_back(std::move(uiRenderer));
         if (enable) {
@@ -206,14 +234,17 @@ namespace urchin {
     }
 
     uint64_t Scene::getUsedVideoMemory() const {
+        assert(!isTestMode());
         return graphicsApiService->getUsedMemory();
     }
 
     uint64_t Scene::getTotalVideoMemory() const {
+        assert(!isTestMode());
         return graphicsApiService->getTotalMemory();
     }
 
     GpuType Scene::getGpuType() const {
+        assert(!isTestMode());
         return graphicsApiService->getGpuType();
     }
 
@@ -299,6 +330,7 @@ namespace urchin {
     }
 
     void Scene::display() {
+        assert(!isTestMode());
         {
             ScopeProfiler sp(Profiler::graphic(), "sceneDisplay");
 
@@ -308,14 +340,14 @@ namespace urchin {
             float dt = getDeltaTimeInSec();
 
             unsigned int screenRenderingOrder = 0;
-            screenRenderTarget.disableAllProcessors();
+            renderTarget->disableAllProcessors();
             for (auto* activeRenderer: std::initializer_list<Renderer *>{activeRenderer3d, activeUiRenderer}) {
                 if (activeRenderer) {
                     screenRenderingOrder++;
                     activeRenderer->prepareRendering(frameCount, dt, screenRenderingOrder);
                 }
             }
-            screenRenderTarget.render(frameCount, 0);
+            renderTarget->render(frameCount, 0);
 
             ResourceContainer::instance().cleanResources();
             graphicsApiService->frameEnd();

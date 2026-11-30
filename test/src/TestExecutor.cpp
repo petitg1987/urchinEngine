@@ -36,6 +36,7 @@
 #include "common/partitioning/GridContainerTest.h"
 #include "common/pattern/observer/ObservableTest.h"
 #include "3d/graphics/render/GenericRendererComparatorTest.h"
+#include "3d/scene/SceneTest.h"
 #include "3d/scene/renderer3d/Renderer3dTest.h"
 #include "3d/scene/renderer3d/model/culler/ModelOcclusionCullerTest.h"
 #include "3d/scene/renderer3d/model/displayer/ModelSetDisplayerTest.h"
@@ -122,6 +123,7 @@ void add3dUnitTests(CppUnit::TextUi::TestRunner& runner) {
     runner.addTest(GenericRendererComparatorTest::suite());
 
     //renderer 3d
+    runner.addTest(SceneTest::suite());
     runner.addTest(Renderer3dTest::suite());
 
     //model
