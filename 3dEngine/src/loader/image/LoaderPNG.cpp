@@ -69,9 +69,17 @@ namespace urchin {
         assert(pixelsRgba8Bits.size() % 4 == 0);
         unsigned char minAlpha = 255;
         unsigned char maxAlpha = 0;
-        for (std::size_t i = 3; i < pixelsRgba8Bits.size(); i += 4) {
-            minAlpha = std::min(minAlpha, pixelsRgba8Bits[i]);
-            maxAlpha = std::max(maxAlpha, pixelsRgba8Bits[i]);
+        const unsigned char* pixelsEnd = pixelsRgba8Bits.data() + pixelsRgba8Bits.size();
+        for (const unsigned char* alpha = pixelsRgba8Bits.data() + 3; alpha < pixelsEnd; alpha += 4) {
+            if (*alpha < minAlpha) {
+                minAlpha = *alpha;
+            }
+            if (*alpha > maxAlpha) {
+                maxAlpha = *alpha;
+            }
+            if (minAlpha == 0 && maxAlpha == 255) {
+                break;
+            }
         }
         return TransparencyData::buildFromAlpha8Bits(minAlpha, maxAlpha);
     }
