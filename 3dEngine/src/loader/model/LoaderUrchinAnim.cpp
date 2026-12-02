@@ -1,82 +1,80 @@
-#include <locale>
 #include <stdexcept>
 #include <UrchinCommon.h>
 
 #include "loader/model/LoaderUrchinAnim.h"
+#include "loader/model/ModelTextReader.h"
 
 namespace urchin {
 
     std::shared_ptr<ConstAnimation> LoaderUrchinAnim::loadFromFile(const std::string& filename, const std::map<std::string, std::string, std::less<>>&) {
-        std::istringstream iss;
-        iss.imbue(std::locale::classic());
-        std::string buffer;
-        std::string sdata;
-
-        std::ifstream file(filename, std::ios::in);
-        if (!file.is_open()) {
-            throw std::invalid_argument("Unable to open file: " + filename);
-        }
+        ModelTextReader reader(filename);
 
         //numFrames
-        unsigned int numFrames = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> numFrames;
+        std::string_view line = reader.nextLine();
+        reader.nextToken(line);
+        auto numFrames = reader.nextNumber<unsigned int>(line);
 
         //numBones
-        unsigned int numBones = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> numBones;
+        line = reader.nextLine();
+        reader.nextToken(line);
+        auto numBones = reader.nextNumber<unsigned int>(line);
 
         //frameRates
-        unsigned int frameRate = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> frameRate;
+        line = reader.nextLine();
+        reader.nextToken(line);
+        auto frameRate = reader.nextNumber<unsigned int>(line);
 
         //numAnimatedComponents
-        unsigned int numAnimatedComponents = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> numAnimatedComponents;
+        line = reader.nextLine();
+        reader.nextToken(line);
+        auto numAnimatedComponents = reader.nextNumber<unsigned int>(line);
 
         //hierarchy
         std::vector<BoneInfo> boneInfos(numBones);
-        FileReader::nextLine(file, buffer); //buffer = "hierarchy {"
+        reader.nextLine(); //line = "hierarchy {"
         for (auto& boneInfo : boneInfos) {
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> boneInfo.name >> boneInfo.parent >> boneInfo.flags >>boneInfo.startIndex;
-            boneInfo.name = boneInfo.name.substr(1, boneInfo.name.length() - 2); //remove quote
+            line = reader.nextLine();
+            boneInfo.name = reader.nextQuotedString(line);
+            boneInfo.parent = reader.nextNumber<int>(line);
+            boneInfo.flags = reader.nextNumber<unsigned int>(line);
+            boneInfo.startIndex = reader.nextNumber<int>(line);
         }
-        FileReader::nextLine(file, buffer); //buffer = "}"
+        reader.nextLine(); //line = "}"
 
         //bounds
         std::vector<AABBox<float>> bboxes;
         bboxes.reserve(numFrames);
-        FileReader::nextLine(file, buffer); //buffer = "bounds {"
+        reader.nextLine(); //line = "bounds {"
         for (unsigned int i = 0; i < numFrames; i++) {
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-
+            line = reader.nextLine();
             Point3<float> min;
             Point3<float> max;
-            iss >> min.X >> min.Y >> min.Z >> sdata >> max.X >> max.Y >> max.Z;
+            min.X = reader.nextNumber<float>(line);
+            min.Y = reader.nextNumber<float>(line);
+            min.Z = reader.nextNumber<float>(line);
+            reader.nextToken(line);
+            max.X = reader.nextNumber<float>(line);
+            max.Y = reader.nextNumber<float>(line);
+            max.Z = reader.nextNumber<float>(line);
             bboxes.emplace_back(min, max);
         }
-        FileReader::nextLine(file, buffer); //buffer = "}"
+        reader.nextLine(); //line = "}"
 
         //baseframe
         std::vector<BaseFrameBone> baseFrame(numBones);
-        FileReader::nextLine(file, buffer); //buffer = "baseframe {"
+        reader.nextLine(); //line = "baseframe {"
         for (auto& bf : baseFrame) {
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> bf.pos.X >> bf.pos.Y >> bf.pos.Z >> sdata >> bf.orient.X >> bf.orient.Y >> bf.orient.Z;
+            line = reader.nextLine();
+            bf.pos.X = reader.nextNumber<float>(line);
+            bf.pos.Y = reader.nextNumber<float>(line);
+            bf.pos.Z = reader.nextNumber<float>(line);
+            reader.nextToken(line);
+            bf.orient.X = reader.nextNumber<float>(line);
+            bf.orient.Y = reader.nextNumber<float>(line);
+            bf.orient.Z = reader.nextNumber<float>(line);
             bf.orient.computeW();
         }
-        FileReader::nextLine(file, buffer); //buffer = "}"
+        reader.nextLine(); //line = "}"
 
         //frames
         std::vector<std::vector<Bone>> skeletonFrames(numFrames);
@@ -84,9 +82,10 @@ namespace urchin {
         for (unsigned int frameIndex = 0; frameIndex < numFrames; ++frameIndex) {
             skeletonFrames[frameIndex].resize(numBones);
 
-            FileReader::nextLine(file, buffer); // buffer = "frame ? {"
+            reader.nextLine(); //line = "frame ? {"
+            line = {};
             for (float& afd : animFrameData) {
-                file >> afd;
+                afd = reader.nextNumberAcrossLines<float>(line);
             }
 
             //build frame skeleton from the collected data
@@ -160,10 +159,9 @@ namespace urchin {
                 }
             }
 
-            FileReader::nextLine(file, buffer); //buferf = "}"
+            reader.nextLine(); //line = "}"
         }
 
-        file.close();
         return std::make_shared<ConstAnimation>(filename, numFrames, numBones, frameRate, skeletonFrames, std::move(bboxes));
     }
 }

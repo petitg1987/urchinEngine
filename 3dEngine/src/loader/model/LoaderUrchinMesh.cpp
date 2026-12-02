@@ -1,68 +1,61 @@
-#include <locale>
 #include <stdexcept>
 #include <UrchinCommon.h>
 
 #include "loader/model/LoaderUrchinMesh.h"
+#include "loader/model/ModelTextReader.h"
 #include "resources/ResourceRetriever.h"
 #include "resources/material/MaterialBuilder.h"
 
 namespace urchin {
 
     std::shared_ptr<ConstMeshes> LoaderUrchinMesh::loadFromFile(const std::string& filename, const std::map<std::string, std::string, std::less<>>&) {
-        std::istringstream iss;
-        iss.imbue(std::locale::classic());
-        std::string buffer;
-        std::string sdata;
-
-        std::ifstream file(filename, std::ios::in);
-        if (!file.is_open()) {
-            throw std::invalid_argument("Unable to open file: " + filename);
-        }
+        ModelTextReader reader(filename);
 
         //numBones
-        std::size_t numBones = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> numBones;
+        std::string_view line = reader.nextLine();
+        reader.nextToken(line);
+        auto numBones = reader.nextNumber<std::size_t>(line);
 
         //numMeshes
-        std::size_t numMeshes = 0;
-        FileReader::nextLine(file, buffer);
-        iss.clear(); iss.str(buffer);
-        iss >> sdata >> numMeshes;
+        line = reader.nextLine();
+        reader.nextToken(line);
+        auto numMeshes = reader.nextNumber<std::size_t>(line);
 
         //bones
         std::vector<Bone> baseSkeleton(numBones);
-        FileReader::nextLine(file, buffer); //buffer = "joints {"
+        reader.nextLine(); //line = "joints {"
         for (std::size_t i = 0; i < numBones; i++) {
-            FileReader::nextLine(file, buffer);
-            Bone* bone = &baseSkeleton[i];
-            iss.clear(); iss.str(buffer);
-            iss >> bone->name >> bone->parent >> sdata >> bone->pos.X >> bone->pos.Y >> bone->pos.Z >> sdata >> bone->orient.X >> bone->orient.Y >> bone->orient.Z;
-            bone->orient.computeW();
-            bone->name = bone->name.substr(1, bone->name.length() - 2); //remove quote
+            line = reader.nextLine();
+            Bone& bone = baseSkeleton[i];
+            bone.name = reader.nextQuotedString(line);
+            bone.parent = reader.nextNumber<int>(line);
+            reader.nextToken(line);
+            bone.pos.X = reader.nextNumber<float>(line);
+            bone.pos.Y = reader.nextNumber<float>(line);
+            bone.pos.Z = reader.nextNumber<float>(line);
+            reader.nextToken(line);
+            bone.orient.X = reader.nextNumber<float>(line);
+            bone.orient.Y = reader.nextNumber<float>(line);
+            bone.orient.Z = reader.nextNumber<float>(line);
+            bone.orient.computeW();
         }
-        FileReader::nextLine(file, buffer); //buffer = "}"
+        reader.nextLine(); //line = "}"
 
         //mesh
         std::vector<std::unique_ptr<const ConstMesh>> constMeshes;
         for (std::size_t ii = 0; ii < numMeshes; ii++) {
-            FileReader::nextLine(file, buffer); //buffer= "mesh {"
+            reader.nextLine(); //line = "mesh {"
 
             //mesh name
-            std::string meshName;
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> sdata >> meshName;
-            meshName = meshName.substr(1, meshName.length() - 2); //remove quote
+            line = reader.nextLine();
+            reader.nextToken(line);
+            std::string meshName = reader.nextQuotedString(line);
 
             //material
             std::shared_ptr<Material> material;
-            std::string materialFilename;
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> sdata >> materialFilename;
-            materialFilename = materialFilename.substr(1, materialFilename.length() - 2); //remove quote
+            line = reader.nextLine();
+            reader.nextToken(line);
+            std::string materialFilename = reader.nextQuotedString(line);
             if (materialFilename.empty() || materialFilename == "default") {
                 std::array<unsigned char, 4> defaultAlbedoColor({177, 106, 168, 255});
                 material = MaterialBuilder::create("defaultMaterial", defaultAlbedoColor)->build();
@@ -71,59 +64,63 @@ namespace urchin {
             }
 
             //numVertices
-            std::size_t numVertices = 0;
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> sdata >> numVertices;
+            line = reader.nextLine();
+            reader.nextToken(line);
+            auto numVertices = reader.nextNumber<std::size_t>(line);
 
             //vertices
             std::vector<Vertex> vertices(numVertices);
             std::vector<Point2<float>> texCoords(numVertices);
             for (std::size_t i = 0; i < numVertices; i++) {
-                FileReader::nextLine(file, buffer);
-                iss.clear(); iss.str(buffer);
-                iss >> sdata >> vertices[i].linkedVerticesGroupId >> sdata >> texCoords[i].X >> texCoords[i].Y
-                        >> sdata >> vertices[i].weightStart >> vertices[i].weightCount;
+                line = reader.nextLine();
+                reader.nextToken(line);
+                vertices[i].linkedVerticesGroupId = reader.nextNumber<unsigned int>(line);
+                reader.nextToken(line);
+                texCoords[i].X = reader.nextNumber<float>(line);
+                texCoords[i].Y = reader.nextNumber<float>(line);
+                reader.nextToken(line);
+                vertices[i].weightStart = reader.nextNumber<int>(line);
+                vertices[i].weightCount = reader.nextNumber<int>(line);
             }
 
             //numTriangles
-            std::size_t numTriangles = 0;
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> sdata >> numTriangles;
+            line = reader.nextLine();
+            reader.nextToken(line);
+            auto numTriangles = reader.nextNumber<std::size_t>(line);
 
             //triangles indices
             std::vector<std::array<uint32_t, 3>> trianglesIndices;
             trianglesIndices.reserve(numTriangles);
-            for (std::size_t i = 0, triVertexIndex = 0; i < numTriangles; i++, triVertexIndex += 3) {
-                FileReader::nextLine(file, buffer);
-                iss.clear(); iss.str(buffer);
-                uint32_t index1 = 0;
-                uint32_t index2 = 0;
-                uint32_t index3 = 0;
-                iss >> sdata >> index1 >> index2 >> index3;
+            for (std::size_t i = 0; i < numTriangles; i++) {
+                line = reader.nextLine();
+                reader.nextToken(line);
+                auto index1 = reader.nextNumber<uint32_t>(line);
+                auto index2 = reader.nextNumber<uint32_t>(line);
+                auto index3 = reader.nextNumber<uint32_t>(line);
                 trianglesIndices.push_back({index1, index2, index3});
             }
 
             //numWeights
-            std::size_t numWeights = 0;
-            FileReader::nextLine(file, buffer);
-            iss.clear(); iss.str(buffer);
-            iss >> sdata >> numWeights;
+            line = reader.nextLine();
+            reader.nextToken(line);
+            auto numWeights = reader.nextNumber<std::size_t>(line);
 
             //weights
             std::vector<Weight> weights(numWeights);
             for (std::size_t i = 0; i < numWeights; i++) {
-                FileReader::nextLine(file, buffer);
-                iss.clear(); iss.str(buffer);
-                iss >> sdata >> weights[i].boneIndex >> weights[i].bias >> sdata >> weights[i].pos.X >> weights[i].pos.Y >> weights[i].pos.Z;
+                line = reader.nextLine();
+                reader.nextToken(line);
+                weights[i].boneIndex = reader.nextNumber<std::size_t>(line);
+                weights[i].bias = reader.nextNumber<float>(line);
+                reader.nextToken(line);
+                weights[i].pos.X = reader.nextNumber<float>(line);
+                weights[i].pos.Y = reader.nextNumber<float>(line);
+                weights[i].pos.Z = reader.nextNumber<float>(line);
             }
-            FileReader::nextLine(file, buffer); //buffer= "}"
+            reader.nextLine(); //line = "}"
 
             constMeshes.push_back(std::make_unique<ConstMesh>(meshName, material, vertices, texCoords, trianglesIndices, weights, baseSkeleton));
         }
-
-        file.close();
 
         return ConstMeshes::fromMeshesFile(filename, std::move(constMeshes));
     }
