@@ -85,6 +85,14 @@ namespace urchin {
         setStringValue(std::to_string(value));
     }
 
+    uint32_t UdaChunk::getUint32Value() const {
+        return TypeConverter::toUint32(getStringValue());
+    }
+
+    void UdaChunk::setUint32Value(uint32_t value) {
+        setStringValue(std::to_string(value));
+    }
+
     uint64_t UdaChunk::getUint64Value() const {
         return TypeConverter::toUint64(getStringValue());
     }

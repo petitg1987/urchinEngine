@@ -49,6 +49,9 @@ namespace urchin {
             long getLongValue() const;
             void setLongValue(long);
 
+            uint32_t getUint32Value() const;
+            void setUint32Value(uint32_t);
+
             uint64_t getUint64Value() const;
             void setUint64Value(uint64_t);
 
