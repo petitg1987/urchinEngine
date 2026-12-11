@@ -121,7 +121,7 @@ namespace urchin {
 
     std::string SystemInfo::userDataDirectory() {
         #ifdef _WIN32
-            std::string userDataDirectory = std::getenv("LOCALAPPDATA");
+            std::string userDataDirectory = getEnvVariable("LOCALAPPDATA");
             if (!userDataDirectory.empty()) {
                 return userDataDirectory + "\\";
             }
