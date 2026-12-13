@@ -1,4 +1,6 @@
 #include <stdexcept>
+#include <algorithm>
+#include <vector>
 #include <Urchin3dEngine.h>
 #include <UrchinAIEngine.h>
 
@@ -137,7 +139,14 @@ namespace urchin {
     void MapSaveService::writeObjectEntities(const Map& map, UdaChunk& sceneChunk, UdaParser& udaParser) const {
         auto& objectsListChunk = udaParser.createChunk(OBJECTS_TAG, UdaAttribute(), &sceneChunk);
 
-        for (auto& objectEntity : map.getObjectEntities()) {
+        std::vector<std::pair<std::string, const ObjectEntity*>> sortedObjectEntities;
+        sortedObjectEntities.reserve(map.getObjectEntities().size());
+        for (const auto& objectEntity : map.getObjectEntities()) {
+            sortedObjectEntities.emplace_back(objectEntity->retrieveFullName(), objectEntity.get());
+        }
+        std::ranges::stable_sort(sortedObjectEntities, {}, [](const auto& sortedObjectEntity) { return sortedObjectEntity.first; });
+
+        for (const auto& objectEntity : sortedObjectEntities | std::views::values) {
             auto& objectsChunk = udaParser.createChunk(OBJECT_TAG, UdaAttribute(), &objectsListChunk);
             ObjectEntityReaderWriter::write(objectsChunk, *objectEntity, udaParser);
         }
