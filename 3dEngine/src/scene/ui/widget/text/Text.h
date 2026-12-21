@@ -25,6 +25,12 @@ namespace urchin {
         BEGIN_OF_NEXT_LINE
     };
 
+    enum class TextAlignment {
+        LEFT,
+        CENTER,
+        RIGHT
+    };
+
     struct TextLine {
         std::vector<char32_t> text;
         TextCutType cutType; //reason of line is cut at the end
@@ -67,6 +73,8 @@ namespace urchin {
             void refreshTextAndWidgetSize();
             void cutText();
             void refreshFont();
+            void refreshAlignment();
+            float computeLineWidth(const TextLine&) const;
             unsigned int retrieveFontHeight(const UdaChunk*) const;
 
             //properties
@@ -79,6 +87,7 @@ namespace urchin {
             //data
             std::vector<TextLine> cutTextLines;
             std::shared_ptr<Font> font;
+            TextAlignment alignment;
     };
 
 }

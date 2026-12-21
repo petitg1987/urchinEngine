@@ -13,6 +13,7 @@ class TextTest final : public CppUnit::TestFixture {
         void cutWord();
         void cutMiddleWord();
         void emptyLineAndCut();
+        void centerAlignment();
 
     private:
         std::unique_ptr<urchin::UIRenderer> setupUiRenderer();

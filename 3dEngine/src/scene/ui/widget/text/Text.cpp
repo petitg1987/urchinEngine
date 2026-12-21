@@ -1,3 +1,4 @@
+#include <cmath>
 #include <memory>
 #include <utility>
 
@@ -15,7 +16,8 @@ namespace urchin {
             inputText(std::move(inputText), std::move(inputTextParameters)),
             maxWidth(-1.0f),
             maxWidthType(PIXEL),
-            font(nullptr) {
+            font(nullptr),
+            alignment(TextAlignment::LEFT) {
 
     }
 
@@ -37,6 +39,7 @@ namespace urchin {
 
     void Text::createOrUpdateWidget() {
         refreshFont();
+        refreshAlignment();
 
         if (inputText.hasTranslatableText()) {
             getI18nService().add(this);
@@ -200,9 +203,19 @@ namespace urchin {
         assert(vertexCoord.empty());
         vertexCoord.reserve(baseText.size() * 6);
 
+        float textWidth = 0.0f;
+        for (const TextLine& textLine : cutTextLines) {
+            textWidth = std::max(textWidth, computeLineWidth(textLine));
+        }
+
         float offsetY = 0.0f;
         for (const TextLine& textLine : cutTextLines) { //each line
             float offsetX = 0.0f;
+            if (alignment == TextAlignment::CENTER) {
+                offsetX = std::round((textWidth - computeLineWidth(textLine)) / 2.0f);
+            } else if (alignment == TextAlignment::RIGHT) {
+                offsetX = textWidth - computeLineWidth(textLine);
+            }
             for (char32_t textLetter : textLine.text) { //each letter
                 auto letterShiftX = (float)font->getGlyph(textLetter).shiftX;
                 auto letterShiftY = (float)font->getGlyph(textLetter).shiftY;
@@ -268,14 +281,11 @@ namespace urchin {
         float width = 0.0f;
         float height = 0.0f;
         for (const auto& textLine : cutTextLines) { //each line
-            float lineWidth = 0.0f;
             for (char32_t textLetter : textLine.text) { //each letter
-                auto letterWidth = (float)font->getGlyph(textLetter).letterWidth;
-                lineWidth += letterWidth;
                 auto letterHeight = (float)font->getGlyph(textLetter).letterHeight;
                 height = std::max(height, letterHeight);
             }
-            width = std::max(width, lineWidth);
+            width = std::max(width, computeLineWidth(textLine));
         }
 
         std::size_t numberOfInterLines = cutTextLines.empty() ? 0 : cutTextLines.size() - 1;
@@ -364,6 +374,28 @@ namespace urchin {
         };
         font = ResourceRetriever::instance().getResource<Font>(ttfFilename, fontParams);
         changeTexture(font->getTexture());
+    }
+
+    void Text::refreshAlignment() {
+        auto textChunk = UISkinService::instance().getSkinReader().getFirstChunk(true, "text", UdaAttribute("skin", skinName));
+        auto alignmentChunk = UISkinService::instance().getSkinReader().getFirstChunk(false, "alignment", UdaAttribute(), textChunk);
+        if (!alignmentChunk || alignmentChunk->getStringValue() == "left") {
+            alignment = TextAlignment::LEFT;
+        } else if (alignmentChunk->getStringValue() == "center") {
+            alignment = TextAlignment::CENTER;
+        } else if (alignmentChunk->getStringValue() == "right") {
+            alignment = TextAlignment::RIGHT;
+        } else {
+            throw std::runtime_error("Unknown text alignment '" + alignmentChunk->getStringValue() + "' for skin: " + skinName);
+        }
+    }
+
+    float Text::computeLineWidth(const TextLine& textLine) const {
+        float lineWidth = 0.0f;
+        for (char32_t textLetter : textLine.text) {
+            lineWidth += (float)font->getGlyph(textLetter).letterWidth;
+        }
+        return lineWidth;
     }
 
     unsigned int Text::retrieveFontHeight(const UdaChunk* textChunk) const {

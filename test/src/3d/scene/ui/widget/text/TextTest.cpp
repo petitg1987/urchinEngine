@@ -116,6 +116,20 @@ std::unique_ptr<UIRenderer> TextTest::setupUiRenderer() {
     return std::make_unique<UIRenderer>(1.0f, *renderTarget, *i18nService);
 }
 
+void TextTest::centerAlignment() {
+    auto uiRenderer = setupUiRenderer();
+    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "testCenter", "m\nmmm");
+    uiRenderer->addWidget(text);
+
+    std::vector<Point2<float>> vertexCoord;
+    text->retrieveVertexCoordinates(vertexCoord);
+    float letterWidth = (float)text->getFont().getGlyph(U'm').letterWidth;
+    float firstLineStartX = vertexCoord[0].X; //first vertex of 'm' on the first line
+    float secondLineStartX = vertexCoord[6].X; //first vertex of the first 'm' on the second line
+    AssertHelper::assertFloatEquals(firstLineStartX - secondLineStartX, letterWidth);
+    AssertHelper::assertFloatEquals(text->getWidth(), 3.0f * letterWidth);
+}
+
 CppUnit::Test* TextTest::suite() {
     auto* suite = new CppUnit::TestSuite("TextTest");
 
@@ -123,6 +137,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("cutWord", &TextTest::cutWord));
     suite->addTest(new CppUnit::TestCaller("cutMiddleWord", &TextTest::cutMiddleWord));
     suite->addTest(new CppUnit::TestCaller("emptyLineAndCut", &TextTest::emptyLineAndCut));
+    suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
 
     return suite;
 }
