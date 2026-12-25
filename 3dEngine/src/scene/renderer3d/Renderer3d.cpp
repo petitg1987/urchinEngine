@@ -275,13 +275,35 @@ namespace urchin {
 
     /**
      * Pre-warm the models. Pre-warming avoid low frame rate on the first frame.
-     * This method must be called once all the models and the camera have been set up.
+     * This method must be called once all the models, the camera and the models visibility filters have been set up.
      */
     void Renderer3d::preWarmModels() {
         ScopeProfiler sp(Profiler::graphic(), "warmModels");
 
         updateScene(0.0f);
         postUpdateScene();
+    }
+
+    /**
+     * Load on GPU models which are not displayed yet but which will be soon. This avoids a low frame rate on the frame where they become visible.
+     * This method can be called at each frame with the same models: the loading is spread over the calls and the models already loaded are kept in memory.
+     */
+    void Renderer3d::preLoadModels(std::span<Model* const> models, unsigned int maxModelsToLoad) const {
+        ScopeProfiler sp(Profiler::graphic(), "preLoadModels");
+
+        BufferUploadBatch bufferUploadBatch;
+        unsigned int modelsLoadedCount = 0;
+        for (Model* model : models) {
+            if (modelsLoadedCount >= maxModelsToLoad) {
+                break;
+            }
+            bool opaqueLoaded = modelSetDisplayer->preLoadModel(model);
+            bool transparentLoaded = transparentManager.preLoadModel(model);
+            if (opaqueLoaded || transparentLoaded) {
+                modelsLoadedCount++;
+            }
+        }
+        bufferUploadBatch.flush();
     }
 
     bool Renderer3d::isPaused() const {

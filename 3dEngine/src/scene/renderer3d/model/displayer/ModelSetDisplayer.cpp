@@ -231,6 +231,19 @@ namespace urchin {
         return true;
     }
 
+    bool ModelSetDisplayer::preLoadModel(Model* model) {
+        if (meshFilter && !meshFilter->isAccepted(*model)) {
+            return false;
+        }
+
+        RegisteredModelIt itRegisteredModel = registeredModels.find(model);
+        if (itRegisteredModel != registeredModels.end()) {
+            itRegisteredModel->second = std::chrono::steady_clock::now();
+            return false;
+        }
+        return registerModel(model);
+    }
+
     void ModelSetDisplayer::unregisterModel(Model* model) {
         if (model) {
             RegisteredModelIt itRegisteredModel = registeredModels.find(model);

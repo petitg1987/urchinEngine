@@ -18,6 +18,7 @@ namespace urchin {
             void refreshRenderer(const std::shared_ptr<Texture>&, const std::shared_ptr<Texture>&);
             const ModelSetDisplayer& getModelSetDisplayer() const;
             void replaceAllModels(const std::vector<Model*>&) const;
+            bool preLoadModel(Model*) const;
             void removeModel(Model*) const;
 
             const std::shared_ptr<Texture>& getOutputTexture() const;

@@ -89,6 +89,12 @@ namespace urchin {
         depthModelSetDisplayer->setModelsToDisplay(models);
     }
 
+    bool TransparentManager::preLoadModel(Model* model) const {
+        bool modelLoaded = modelSetDisplayer && modelSetDisplayer->preLoadModel(model);
+        bool depthModelLoaded = depthModelSetDisplayer && depthModelSetDisplayer->preLoadModel(model);
+        return modelLoaded || depthModelLoaded;
+    }
+
     void TransparentManager::removeModel(Model* model) const {
         if (modelSetDisplayer) {
             modelSetDisplayer->unregisterModel(model);

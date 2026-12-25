@@ -36,6 +36,7 @@ namespace urchin {
             void notify(Observable*, int) override;
 
             bool registerModel(Model*);
+            bool preLoadModel(Model*);
             void unregisterModel(Model*);
             void alterRegisterModelLastUsageTime(Model*, std::chrono::steady_clock::time_point);
             std::size_t getRegisteredModelsSize() const;

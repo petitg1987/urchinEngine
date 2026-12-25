@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <span>
 #include <vector>
 #include <unordered_set>
 #include <UrchinCommon.h>
@@ -73,6 +74,7 @@ namespace urchin {
             std::shared_ptr<Model> removeModel(Model*);
             void setModelVisibilityCustomFilter(std::shared_ptr<const ModelVisibilityCustomFilter>);
             void preWarmModels();
+            void preLoadModels(std::span<Model* const>, unsigned int) const;
 
             //events
             bool isPaused() const;
