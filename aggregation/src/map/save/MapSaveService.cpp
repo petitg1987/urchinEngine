@@ -74,9 +74,6 @@ namespace urchin {
         for (const auto& objectChunk : objectsChunk) {
             map.addObjectEntity(ObjectEntityReaderWriter::load(objectChunk, udaParser));
         }
-        if (map.getRenderer3d()) {
-            map.getRenderer3d()->preWarmModels();
-        }
     }
 
     void MapSaveService::loadTerrainEntities(Map& map, const UdaChunk* sceneChunk, const UdaParser& udaParser) const {
