@@ -33,6 +33,7 @@ namespace urchin {
 
             const std::vector<std::unique_ptr<LightSplitShadowMap>>& getLightSplitShadowMaps() const;
 
+            bool preLoadModel(Model*) const;
             void removeModel(Model* model);
             void updateVisibleModels();
 

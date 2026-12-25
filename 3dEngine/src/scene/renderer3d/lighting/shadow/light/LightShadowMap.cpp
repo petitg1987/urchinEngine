@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 #include <cstring>
@@ -120,6 +121,14 @@ namespace urchin {
      */
     const std::vector<std::unique_ptr<LightSplitShadowMap>>& LightShadowMap::getLightSplitShadowMaps() const {
         return lightSplitShadowMaps;
+    }
+
+    bool LightShadowMap::preLoadModel(Model* model) const {
+        bool isShadowCaster =  std::ranges::any_of(lightSplitShadowMaps, [&model](const auto& lightSplitShadowMap) {
+            return lightSplitShadowMap->isShadowCasterInLightScope(*model);
+        });
+
+        return isShadowCaster && shadowModelSetDisplayer->preLoadModel(model);
     }
 
     void LightShadowMap::removeModel(Model* model) {

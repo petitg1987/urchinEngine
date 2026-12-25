@@ -136,6 +136,16 @@ namespace urchin {
         return emptyShadowMapTexture;
     }
 
+    bool ShadowManager::preLoadModel(Model* model) const {
+        bool modelLoaded = false;
+        for (const std::unique_ptr<LightShadowMap>& lightShadowMap : std::views::values(lightShadowMaps)) {
+            if (lightShadowMap->preLoadModel(model)) {
+                modelLoaded = true;
+            }
+        }
+        return modelLoaded;
+    }
+
     void ShadowManager::removeModel(Model* model) const {
         for (const std::unique_ptr<LightShadowMap>& lightShadowMap : std::views::values(lightShadowMaps)) {
             lightShadowMap->removeModel(model);

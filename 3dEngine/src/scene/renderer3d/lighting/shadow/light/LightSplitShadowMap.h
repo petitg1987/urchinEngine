@@ -21,8 +21,10 @@ namespace urchin {
             const Matrix4<float>& getLightProjectionViewMatrix() const;
 
             std::span<Model* const> retrieveVisibleModels();
+            bool isShadowCasterInLightScope(const Model&) const;
 
         private:
+            bool isShadowCaster(const Model&) const;
             void updateLightViewMatrix();
             void updateSunLightScopeData(const SplitFrustum& splitFrustum);
             void updateOmnidirectionalLightScopeData();

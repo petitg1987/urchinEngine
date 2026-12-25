@@ -57,6 +57,7 @@ namespace urchin {
 
             const std::shared_ptr<Texture>& getEmptyShadowMapTexture() const;
 
+            bool preLoadModel(Model*) const;
             void removeModel(Model*) const;
 
             void updateVisibleLightsAndModels(const Frustum<float>&, const Point3<float>&, std::span<Light* const>);

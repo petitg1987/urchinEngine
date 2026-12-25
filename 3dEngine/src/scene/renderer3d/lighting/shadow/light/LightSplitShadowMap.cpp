@@ -140,11 +140,19 @@ namespace urchin {
     std::span<Model* const> LightSplitShadowMap::retrieveVisibleModels() {
         models.clear();
         lightShadowMap->getModelOcclusionCuller().getModelsInConvexObject(*lightScopeConvexObject, models, true, [this](const Model *const model) {
-            return model->getShadowBehavior() == Model::ShadowBehavior::RECEIVER_AND_CASTER
-                    && model->getMeshes() != nullptr
-                    && (model->getLightMask() & lightShadowMap->getLight().getLightMask()) != 0;
+            return isShadowCaster(*model);
         });
         return models;
+    }
+
+    bool LightSplitShadowMap::isShadowCasterInLightScope(const Model& model) const {
+        return isShadowCaster(model) && (model.getCullBehavior() == Model::CullBehavior::NO_CULL || lightScopeConvexObject->collideWithAABBox(model.getAABBox()));
+    }
+
+    bool LightSplitShadowMap::isShadowCaster(const Model& model) const {
+        return model.getShadowBehavior() == Model::ShadowBehavior::RECEIVER_AND_CASTER
+                && model.getMeshes() != nullptr
+                && (model.getLightMask() & lightShadowMap->getLight().getLightMask()) != 0;
     }
 
     float LightSplitShadowMap::computeNearZForSceneIndependentBox(const Frustum<float>& splitFrustumLightSpace) const {

@@ -299,7 +299,8 @@ namespace urchin {
             }
             bool opaqueLoaded = modelSetDisplayer->preLoadModel(model);
             bool transparentLoaded = transparentManager.preLoadModel(model);
-            if (opaqueLoaded || transparentLoaded) {
+            bool shadowLoaded = sceneInfo.isShadowActivated == UG_TRUE && shadowManager.preLoadModel(model);
+            if (opaqueLoaded || transparentLoaded || shadowLoaded) {
                 modelsLoadedCount++;
             }
         }
