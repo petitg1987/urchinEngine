@@ -22,10 +22,12 @@ void Renderer3dTest::modelPreWarm() {
 
     const ModelSetDisplayer& mainModelsDisplayer = renderer3D.getModelSetDisplayer();
     AssertHelper::assertUnsignedIntEquals(mainModelsDisplayer.getModelsToDisplay().size(), 1);
+    AssertHelper::assertUnsignedIntEquals(mainModelsDisplayer.getRegisteredModelsSize(), 1);
     AssertHelper::assertStringEquals(mainModelsDisplayer.getModelsToDisplay()[0]->getConstMeshes()->getName(), opaqueModel->getConstMeshes()->getName());
     AssertHelper::assertTrue(std::ranges::any_of(opaqueModel->getModelInstanceDisplayers(), [&mainModelsDisplayer](const auto* displayer) {return &displayer->getModelSetDisplayer() == &mainModelsDisplayer;}));
     const ModelSetDisplayer& transparentModelsDisplayer = renderer3D.getTransparentManager().getModelSetDisplayer();
     AssertHelper::assertUnsignedIntEquals(transparentModelsDisplayer.getModelsToDisplay().size(), 1);
+    AssertHelper::assertUnsignedIntEquals(transparentModelsDisplayer.getRegisteredModelsSize(), 1);
     AssertHelper::assertStringEquals(transparentModelsDisplayer.getModelsToDisplay()[0]->getConstMeshes()->getName(), transparentModel->getConstMeshes()->getName());
     AssertHelper::assertTrue(std::ranges::any_of(transparentModel->getModelInstanceDisplayers(), [&transparentModelsDisplayer](const auto* displayer) {return &displayer->getModelSetDisplayer() == &transparentModelsDisplayer;}));
 

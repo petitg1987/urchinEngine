@@ -279,9 +279,12 @@ namespace urchin {
     }
 
     void ModelSetDisplayer::addModelToDisplay(Model* modelToDisplay, std::bitset<8> layersMask) {
-        bool modelRegistered = registerModel(modelToDisplay);
+        if (meshFilter && !meshFilter->isAccepted(*modelToDisplay)) {
+            return;
+        }
 
-        if (modelRegistered && (!meshFilter || meshFilter->isAccepted(*modelToDisplay))) {
+        bool modelRegistered = registerModel(modelToDisplay);
+        if (modelRegistered) {
             ModelInstanceDisplayer& modelInstanceDisplayer = findModelInstanceDisplayer(*modelToDisplay);
             modelInstanceDisplayer.updateLayersMask(modelInstanceDisplayer.getLayersMask() | layersMask);
 
