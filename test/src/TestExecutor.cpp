@@ -41,6 +41,7 @@
 #include "3d/scene/renderer3d/model/culler/ModelOcclusionCullerTest.h"
 #include "3d/scene/renderer3d/model/displayer/ModelSetDisplayerTest.h"
 #include "3d/scene/renderer3d/lighting/shadow/light/LightSplitShadowMapTest.h"
+#include "3d/resources/font/GlyphAtlasTest.h"
 #include "3d/scene/ui/UIRendererTest.h"
 #include "3d/scene/ui/widget/text/TextTest.h"
 #include "3d/scene/ui/widget/text/TextCutterTest.h"
@@ -135,6 +136,7 @@ void add3dUnitTests(CppUnit::TextUi::TestRunner& runner) {
     runner.addTest(LightSplitShadowMapTest::suite());
 
     //ui
+    runner.addTest(GlyphAtlasTest::suite());
     runner.addTest(UIRendererTest::suite());
     runner.addTest(TextTest::suite());
     runner.addTest(TextCutterTest::suite());
