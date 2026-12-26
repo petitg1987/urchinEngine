@@ -296,69 +296,12 @@ namespace urchin {
     }
 
     void Text::cutText() {
-        cutTextLines.clear();
         std::vector<char32_t> u32Text;
         StringUtil::readCodepoints(baseText, u32Text);
 
-        std::size_t startLineIndex = 0;
-
-        int maxWidthPixel = getMaxWidthPixel();
-        if (maxWidthPixel > 0) {
-            std::size_t lastSpaceIndex = 0;
-            unsigned int lineLength = 0;
-            unsigned int lengthFromLastSpace = 0;
-
-            for (std::size_t letterIndex = 0; letterIndex < u32Text.size(); letterIndex++) { //each letters
-                char32_t textLetter = u32Text[letterIndex];
-
-                if (textLetter == '\n') {
-                    std::span<char32_t> cutLine = std::span(u32Text).subspan(startLineIndex, letterIndex - startLineIndex);
-                    cutTextLines.emplace_back(TextLine{.text = std::vector(cutLine.begin(), cutLine.end()), .cutType = TextCutType::CLASSIC});
-                    startLineIndex = letterIndex + 1;
-                    lineLength = 0;
-                    lengthFromLastSpace = 0;
-                    continue;
-                } else if (textLetter == ' ') {
-                    lastSpaceIndex = letterIndex;
-                    lengthFromLastSpace = 0;
-                }
-
-                unsigned int letterLength = (unsigned int)std::max(font->getGlyph(textLetter).letterWidth, 0);
-
-                if (lineLength + letterLength > (unsigned int)maxWidthPixel) { //cut too long line
-                    if ((int)lastSpaceIndex - (int)startLineIndex > 0) { //cut line at last space found
-                        std::span<char32_t> cutLine = std::span(u32Text).subspan(startLineIndex, lastSpaceIndex - startLineIndex);
-                        cutTextLines.emplace_back(TextLine{.text = std::vector(cutLine.begin(), cutLine.end()), .cutType = TextCutType::WORD});
-                        startLineIndex = lastSpaceIndex + 1;
-                        lineLength = lengthFromLastSpace;
-                    } else if ((int)letterIndex - (int)startLineIndex > 0) { //cut line at the middle of a word
-                        std::span<char32_t> cutLine = std::span(u32Text).subspan(startLineIndex, letterIndex - startLineIndex);
-                        cutTextLines.emplace_back(TextLine{.text = std::vector(cutLine.begin(), cutLine.end()), .cutType = TextCutType::MIDDLE_WORD});
-                        startLineIndex = letterIndex;
-                        lineLength = letterLength;
-                        lengthFromLastSpace = letterLength;
-                    }
-                } else {
-                    lineLength += letterLength;
-                    lengthFromLastSpace += letterLength;
-                }
-            }
-        } else {
-            for (std::size_t letterIndex = 0; letterIndex < u32Text.size(); letterIndex++) { //each letters
-                if (u32Text[letterIndex] == '\n') {
-                    std::span<char32_t> cutLine = std::span(u32Text).subspan(startLineIndex, letterIndex - startLineIndex);
-                    cutTextLines.emplace_back(TextLine{.text = std::vector(cutLine.begin(), cutLine.end()), .cutType = TextCutType::CLASSIC});
-                    startLineIndex = letterIndex + 1;
-                }
-            }
-        }
-
-        if (startLineIndex == 0) {
-            cutTextLines.emplace_back(TextLine{.text = u32Text, .cutType = TextCutType::CLASSIC});
-        } else if ((int)u32Text.size() - (int)startLineIndex >= 0) {
-            std::span<char32_t> cutLine = std::span(u32Text).subspan(startLineIndex, u32Text.size() - startLineIndex);
-            cutTextLines.emplace_back(TextLine{.text = std::vector(cutLine.begin(), cutLine.end()), .cutType = TextCutType::CLASSIC});
-        }
+        cutTextLines = TextCutter::cutText(u32Text, getMaxWidthPixel(), [this](char32_t textLetter) {
+            return (unsigned int)std::max(font->getGlyph(textLetter).letterWidth, 0);
+        });
     }
 
     void Text::refreshFont() {

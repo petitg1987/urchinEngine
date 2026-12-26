@@ -6,17 +6,12 @@
 
 #include "scene/ui/widget/Widget.h"
 #include "scene/ui/widget/Position.h"
+#include "scene/ui/widget/text/TextCutter.h"
 #include "i18n/ParameterizedText.h"
 #include "i18n/TranslatableLabel.h"
 #include "resources/font/Font.h"
 
 namespace urchin {
-
-    enum class TextCutType {
-        CLASSIC, //text is cut because of '\n' presence or because it is the last line
-        WORD, //text is too long and is cut between two words
-        MIDDLE_WORD //text is too long and is cut at the middle of a word
-    };
 
     enum class WordCutIndexPositioning {
         //When a word is cut at the middle (TextCutType#MIDDLE_WORD), the index at end of line and at begin of line represents the same index in the baseText.
@@ -29,11 +24,6 @@ namespace urchin {
         LEFT,
         CENTER,
         RIGHT
-    };
-
-    struct TextLine {
-        std::vector<char32_t> text;
-        TextCutType cutType; //reason of line is cut at the end
     };
 
     class Text final : public Widget, public TranslatableLabel {

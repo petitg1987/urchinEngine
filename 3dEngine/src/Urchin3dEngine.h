@@ -38,6 +38,7 @@
 #include "scene/ui/widget/button/Button.h"
 #include "scene/ui/widget/staticbitmap/StaticBitmap.h"
 #include "scene/ui/widget/text/Text.h"
+#include "scene/ui/widget/text/TextCutter.h"
 #include "scene/ui/widget/textbox/TextBox.h"
 #include "scene/ui/widget/textarea/Textarea.h"
 #include "scene/ui/widget/sequence/Sequence.h"
