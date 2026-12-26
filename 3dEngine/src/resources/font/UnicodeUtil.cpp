@@ -2,7 +2,7 @@
 
 namespace urchin {
 
-    bool UnicodeUtil::isCharacterManaged(char32_t unicodeCharacter) {
+    bool UnicodeUtil::isCharacterManaged(char32_t unicodeCharacter) { //TODO remove ?
         return unicodeCharacter <= 0xFF;
     }
 
