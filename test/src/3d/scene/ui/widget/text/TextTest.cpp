@@ -130,6 +130,34 @@ void TextTest::centerAlignment() {
     AssertHelper::assertFloatEquals(text->getWidth(), 3.0f * letterWidth);
 }
 
+void TextTest::fontTextureReplaced() {
+    auto uiRenderer = setupUiRenderer();
+    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "a");
+    uiRenderer->addWidget(text);
+    std::shared_ptr<Texture> initialTexture = text->getTexture();
+
+    std::vector<char32_t> newCharacters;
+    for (char32_t character = 0xA1; character <= 0xFF; ++character) {
+        newCharacters.push_back(character);
+    }
+    for (char32_t character = 0xE01; character <= 0xE3A; ++character) {
+        newCharacters.push_back(character);
+    }
+    auto otherText = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", StringUtil::readUtf8String(newCharacters));
+    uiRenderer->addWidget(otherText);
+    AssertHelper::assertTrue(otherText->getTexture() != initialTexture, "Font texture must be replaced by a bigger one");
+
+    unsigned int renderingOrder = 0;
+    uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
+    AssertHelper::assertTrue(text->getTexture() == otherText->getTexture());
+
+    std::vector<Point2<float>> textureCoord;
+    text->retrieveTextureCoordinates(textureCoord);
+    const Glyph& glyph = text->getFont().getGlyph(U'a');
+    AssertHelper::assertFloatEquals(textureCoord[0].X * (float)text->getTexture()->getWidth(), (float)glyph.texturePosition.X, 0.01f);
+    AssertHelper::assertFloatEquals(textureCoord[0].Y * (float)text->getTexture()->getHeight(), (float)glyph.texturePosition.Y, 0.01f);
+}
+
 CppUnit::Test* TextTest::suite() {
     auto* suite = new CppUnit::TestSuite("TextTest");
 
@@ -138,6 +166,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("cutMiddleWord", &TextTest::cutMiddleWord));
     suite->addTest(new CppUnit::TestCaller("emptyLineAndCut", &TextTest::emptyLineAndCut));
     suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
+    suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
 
     return suite;
 }
