@@ -1,10 +1,18 @@
 #pragma once
 
+#include <array>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
 #include <UrchinCommon.h>
 
 #include "resources/Resource.h"
-#include "resources/font/UnicodeUtil.h"
+#include "resources/font/GlyphAtlas.h"
 #include "graphics/api/GraphicsApi.h"
+
+struct FT_LibraryRec_;
+struct FT_FaceRec_;
 
 namespace urchin {
 
@@ -15,33 +23,53 @@ namespace urchin {
         int shiftY;
         int letterWidth;
         int letterHeight;
-        Point2<float> texCoordTopLeft;
-        Point2<float> texCoordBottomRight;
+        Point2<int> texturePosition; //position in pixel of the top left corner of the glyph in the texture: never changes, even when the texture is replaced
     };
 
     class Font final : public Resource {
         public:
-            Font(unsigned int, const Vector3<float>&, std::shared_ptr<Texture>, std::array<Glyph, UnicodeUtil::NUM_CHARACTERS>, unsigned int, unsigned int);
+            Font(std::string, unsigned int, const Vector3<float>&, bool);
             ~Font() override = default;
 
             unsigned int getFontSize() const;
-            Vector3<float> getFontColor() const;
+            const Vector3<float>& getFontColor() const;
 
-            const Glyph& getGlyph(char32_t) const;
+            const Glyph& getOrLoadGlyph(char32_t) const;
             const std::shared_ptr<Texture>& getTexture() const;
-            unsigned int getDimensionTexture() const;
             unsigned int getSpaceBetweenLines() const;
             unsigned int getHeight() const;
 
         private:
+            struct LibraryDeleter {
+                void operator()(FT_LibraryRec_*) const;
+            };
+            struct FaceDeleter {
+                void operator()(FT_FaceRec_*) const;
+            };
+
+            void loadFace();
+            void renderGlyph(char32_t) const;
+            Glyph loadGlyph(char32_t) const;
+            std::vector<std::array<unsigned char, 4>> buildTexels() const;
+
+            static constexpr unsigned int INITIAL_ATLAS_SIZE = 128;
+
+            std::string ttfFilename;
             unsigned int fontSize;
             Vector3<float> fontColor;
+            bool useMipmap;
 
-            std::shared_ptr<Texture> alphabetTexture;
-
-            std::array<Glyph, UnicodeUtil::NUM_CHARACTERS> glyph;
+            std::unique_ptr<FT_LibraryRec_, LibraryDeleter> library;
+            std::unique_ptr<FT_FaceRec_, FaceDeleter> face; //must be destroyed before the library
+            int bitmapTopA;
             unsigned int spaceBetweenLines;
             unsigned int height;
+
+            //cache filled on demand
+            mutable std::unordered_map<char32_t, Glyph> glyphs;
+            mutable GlyphAtlas glyphAtlas;
+            mutable bool isTextureOutdated;
+            mutable std::shared_ptr<Texture> texture;
     };
 
 }

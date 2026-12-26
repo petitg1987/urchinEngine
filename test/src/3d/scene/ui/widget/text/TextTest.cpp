@@ -123,7 +123,7 @@ void TextTest::centerAlignment() {
 
     std::vector<Point2<float>> vertexCoord;
     text->retrieveVertexCoordinates(vertexCoord);
-    float letterWidth = (float)text->getFont().getGlyph(U'm').letterWidth;
+    float letterWidth = (float)text->getFont().getOrLoadGlyph(U'm').letterWidth;
     float firstLineStartX = vertexCoord[0].X; //first vertex of 'm' on the first line
     float secondLineStartX = vertexCoord[6].X; //first vertex of the first 'm' on the second line
     AssertHelper::assertFloatEquals(firstLineStartX - secondLineStartX, letterWidth);
@@ -153,7 +153,7 @@ void TextTest::fontTextureReplaced() {
 
     std::vector<Point2<float>> textureCoord;
     text->retrieveTextureCoordinates(textureCoord);
-    const Glyph& glyph = text->getFont().getGlyph(U'a');
+    const Glyph& glyph = text->getFont().getOrLoadGlyph(U'a');
     AssertHelper::assertFloatEquals(textureCoord[0].X * (float)text->getTexture()->getWidth(), (float)glyph.texturePosition.X, 0.01f);
     AssertHelper::assertFloatEquals(textureCoord[0].Y * (float)text->getTexture()->getHeight(), (float)glyph.texturePosition.Y, 0.01f);
 }

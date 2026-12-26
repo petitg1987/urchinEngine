@@ -224,10 +224,10 @@ namespace urchin {
                 offsetX = textWidth - computeLineWidth(textLine);
             }
             for (char32_t textLetter : textLine.text) { //each letter
-                auto letterShiftX = (float)font->getGlyph(textLetter).shiftX;
-                auto letterShiftY = (float)font->getGlyph(textLetter).shiftY;
-                auto letterWidth = (float)font->getGlyph(textLetter).bitmapWidth;
-                auto letterHeight = (float)font->getGlyph(textLetter).bitmapHeight;
+                auto letterShiftX = (float)font->getOrLoadGlyph(textLetter).shiftX;
+                auto letterShiftY = (float)font->getOrLoadGlyph(textLetter).shiftY;
+                auto letterWidth = (float)font->getOrLoadGlyph(textLetter).bitmapWidth;
+                auto letterHeight = (float)font->getOrLoadGlyph(textLetter).bitmapHeight;
                 auto letterOffsetX = offsetX + letterShiftX;
                 auto letterOffsetY = offsetY - letterShiftY;
 
@@ -239,7 +239,7 @@ namespace urchin {
                 vertexCoord.emplace_back(letterWidth + letterOffsetX, letterHeight + letterOffsetY);
                 vertexCoord.emplace_back(letterOffsetX, letterHeight + letterOffsetY);
 
-                offsetX += (float)font->getGlyph(textLetter).letterWidth;
+                offsetX += (float)font->getOrLoadGlyph(textLetter).letterWidth;
             }
             offsetY += (float)font->getSpaceBetweenLines();
         }
@@ -260,7 +260,7 @@ namespace urchin {
 
         for (const TextLine& textLine : cutTextLines) { //each line
             for (char32_t textLetter : textLine.text) { //each letter
-                const Glyph& glyph = font->getGlyph(textLetter);
+                const Glyph& glyph = font->getOrLoadGlyph(textLetter);
                 float sMin = (float)glyph.texturePosition.X / textureWidth;
                 float tMin = (float)glyph.texturePosition.Y / textureHeight;
                 float sMax = (float)(glyph.texturePosition.X + (int)glyph.bitmapWidth) / textureWidth;
@@ -292,7 +292,7 @@ namespace urchin {
         float height = 0.0f;
         for (const auto& textLine : cutTextLines) { //each line
             for (char32_t textLetter : textLine.text) { //each letter
-                auto letterHeight = (float)font->getGlyph(textLetter).letterHeight;
+                auto letterHeight = (float)font->getOrLoadGlyph(textLetter).letterHeight;
                 height = std::max(height, letterHeight);
             }
             width = std::max(width, computeLineWidth(textLine));
@@ -315,7 +315,7 @@ namespace urchin {
         StringUtil::readCodepoints(baseText, u32Text);
 
         cutTextLines = TextCutter::cutText(u32Text, getMaxWidthPixel(), [this](char32_t textLetter) {
-            return (unsigned int)std::max(font->getGlyph(textLetter).letterWidth, 0);
+            return (unsigned int)std::max(font->getOrLoadGlyph(textLetter).letterWidth, 0);
         });
     }
 
@@ -351,7 +351,7 @@ namespace urchin {
     float Text::computeLineWidth(const TextLine& textLine) const {
         float lineWidth = 0.0f;
         for (char32_t textLetter : textLine.text) {
-            lineWidth += (float)font->getGlyph(textLetter).letterWidth;
+            lineWidth += (float)font->getOrLoadGlyph(textLetter).letterWidth;
         }
         return lineWidth;
     }

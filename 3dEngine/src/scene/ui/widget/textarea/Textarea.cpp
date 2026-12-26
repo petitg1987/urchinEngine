@@ -368,7 +368,7 @@ namespace urchin {
                 } else {
                     if (columnIndex < textLine.text.size()) {
                         char32_t textLetter = textLine.text[columnIndex];
-                        computedCursorPosition.X += text->getFont().getGlyph(textLetter).letterWidth;
+                        computedCursorPosition.X += text->getFont().getOrLoadGlyph(textLetter).letterWidth;
                     }
 
                     currentIndex++;
@@ -416,11 +416,11 @@ namespace urchin {
                 float currentWidth = 0.0f;
                 for (std::size_t columnIndex = 0; columnIndex < text->getCutTextLines()[lineIndex].text.size(); ++columnIndex, ++textCursorIndex) {
                     char32_t textLetter = text->getCutTextLines()[lineIndex].text[columnIndex];
-                    currentWidth += (float)text->getFont().getGlyph(textLetter).letterWidth / 2.0f;
+                    currentWidth += (float)text->getFont().getOrLoadGlyph(textLetter).letterWidth / 2.0f;
                     if ((float)approximatePositionX < currentWidth) {
                         break;
                     }
-                    currentWidth += (float)text->getFont().getGlyph(textLetter).letterWidth / 2.0f;
+                    currentWidth += (float)text->getFont().getOrLoadGlyph(textLetter).letterWidth / 2.0f;
                 }
                 break;
             } else {

@@ -317,7 +317,7 @@ namespace urchin {
             unsigned int widthText = 0;
             for (startTextIndex = endTextIndex; true; --startTextIndex) {
                 char32_t textLetter = originalText[startTextIndex];
-                widthText += (unsigned int)std::max(text->getFont().getGlyph(textLetter).letterWidth, 0);
+                widthText += (unsigned int)std::max(text->getFont().getOrLoadGlyph(textLetter).letterWidth, 0);
                 if (widthText > maxWidthText) {
                     startTextIndex++;
                     break;
@@ -333,7 +333,7 @@ namespace urchin {
         std::size_t endTextIndex;
         for (endTextIndex = startTextIndex; endTextIndex < originalText.size(); ++endTextIndex) {
             char32_t textLetter = originalText[endTextIndex];
-            widthText += (unsigned int)std::max(text->getFont().getGlyph(textLetter).letterWidth, 0);
+            widthText += (unsigned int)std::max(text->getFont().getOrLoadGlyph(textLetter).letterWidth, 0);
             if (widthText > maxWidthText) {
                 break;
             }
@@ -356,7 +356,7 @@ namespace urchin {
         Point2<int> computedCursorPosition(0.0f, 0.0f);
         for (std::size_t i = startTextIndex; i < cursorIdx; ++i) {
             char32_t textLetter = originalText[i];
-            computedCursorPosition.X += text->getFont().getGlyph(textLetter).letterWidth;
+            computedCursorPosition.X += text->getFont().getOrLoadGlyph(textLetter).letterWidth;
         }
         return computedCursorPosition;
     }
@@ -375,11 +375,11 @@ namespace urchin {
         std::size_t computedCursorIndex = startTextIndex;
         for (; computedCursorIndex < originalText.size(); ++computedCursorIndex) {
             char32_t textLetter = originalText[computedCursorIndex];
-            widthText += (float)font.getGlyph(textLetter).letterWidth / 2.0f;
+            widthText += (float)font.getOrLoadGlyph(textLetter).letterWidth / 2.0f;
             if (widthText > (float)approximatePositionX) {
                 break;
             }
-            widthText += (float)font.getGlyph(textLetter).letterWidth / 2.0f;
+            widthText += (float)font.getOrLoadGlyph(textLetter).letterWidth / 2.0f;
         }
         return computedCursorIndex;
     }
