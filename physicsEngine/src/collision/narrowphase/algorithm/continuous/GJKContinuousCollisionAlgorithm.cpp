@@ -60,7 +60,7 @@ namespace urchin {
             direction = (-simplex.getClosestPointToOrigin()).toVector();
             T closestPointSquareDistance = direction.squareLength();
 
-            if (closestPointSquareDistance < TERMINATION_TOLERANCE) {
+            if (closestPointSquareDistance < TERMINATION_SQUARE_TOLERANCE) {
                 if (simplex.getSize() == 4 && !normalFromObject2Defined) {
                     if (timeToHit == (T)0.0 && simplex.getClosestPointToOrigin() == Point3<T>((T)0.0, (T)0.0, (T)0.0)) {
                         Point3<T> hitPointOnObject1;
@@ -74,20 +74,27 @@ namespace urchin {
                         return ContinuousCollisionResult<U>::newNoResult();
                     }
                 } else if (normalFromObject2Defined) {
-                    normalFromObject2 = normalFromObject2.normalize();
-
-                    Point3<T> hitPointOnObject1;
-                    Point3<T> hitPointOnObject2;
-                    simplex.computeClosestPoints(hitPointOnObject1, hitPointOnObject2);
-
-                    return ContinuousCollisionResult<U>::newResult(std::move(body2), object2.getShapeIndex(), normalFromObject2.template cast<U>(), hitPointOnObject2.template cast<U>(), (U) timeToHit);
+                    return buildHitResult(simplex, object2, normalFromObject2, timeToHit, std::move(body2));
                 }
             }
+        }
+
+        if (normalFromObject2Defined && timeToHit <= 1.0 && direction.squareLength() < MAX_ITERATION_SQUARE_TOLERANCE) {
+            return buildHitResult(simplex, object2, normalFromObject2, timeToHit, std::move(body2));
         }
 
         std::string maxIterationReachMsg = "Maximum of iteration reached on GJK continuous collision algorithm (" + std::to_string(MAX_ITERATION) + ").";
         logInputData(object1, object2, maxIterationReachMsg, Logger::WARNING_LVL);
         return ContinuousCollisionResult<U>::newNoResult();
+    }
+
+    template<class T, class U> ContinuousCollisionResult<U> GJKContinuousCollisionAlgorithm<T, U>::buildHitResult(const Simplex<T>& simplex, const TemporalObject& object2,
+            const Vector3<T>& normalFromObject2, T timeToHit, std::shared_ptr<AbstractBody> body2) const {
+        Point3<T> hitPointOnObject1;
+        Point3<T> hitPointOnObject2;
+        simplex.computeClosestPoints(hitPointOnObject1, hitPointOnObject2);
+
+        return ContinuousCollisionResult<U>::newResult(std::move(body2), object2.getShapeIndex(), normalFromObject2.normalize().template cast<U>(), hitPointOnObject2.template cast<U>(), (U)timeToHit);
     }
 
     template<class T, class U> Point3<T> GJKContinuousCollisionAlgorithm<T, U>::getWorldSupportPoint(const TemporalObject& object, const Vector3<T>& globalDirection, const PhysicsTransform& worldTransform) const {
@@ -112,7 +119,7 @@ namespace urchin {
         logStream.precision(std::numeric_limits<float>::max_digits10);
 
         logStream << message << std::endl;
-        logStream << " - Termination tolerance: " << TERMINATION_TOLERANCE << std::endl;
+        logStream << " - Termination square tolerance: " << TERMINATION_SQUARE_TOLERANCE << std::endl;
         logStream << " - Object 1: " << std::endl << object1.getLocalObject().toString() << std::endl;
         logStream << " - Object 1, from: " << object1.getFrom() << std::endl;
         logStream << " - Object 1, to: " << object1.getTo() << std::endl;

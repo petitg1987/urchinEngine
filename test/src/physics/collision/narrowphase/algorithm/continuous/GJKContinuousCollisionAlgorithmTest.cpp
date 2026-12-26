@@ -22,10 +22,29 @@ void GJKContinuousCollisionAlgorithmTest::rayTest() { //test created from error 
     AssertHelper::assertFloatEquals(continuousCollisionResult.getTimeToHit(), 0.779051125f, 0.001f);
 }
 
+void GJKContinuousCollisionAlgorithmTest::rayTestCloseToCylinder() {
+    CollisionSphereShape pointShape(0.0f);
+    CollisionCylinderShape cylinderShape(0.056f, 0.095f, CylinderShape<float>::CylinderOrientation::CYLINDER_Y);
+    PhysicsTransform cylinderTransform(Point3(-8.1f, 0.82f, 3.2f), Quaternion<float>());
+    TemporalObject cylinderObject(cylinderShape, 0, cylinderTransform, cylinderTransform);
+
+    auto isRayHitCylinder = [&](float distanceToAxis) {
+        auto fakeBody = std::make_shared<RigidBody>("fake", cylinderTransform, std::make_unique<CollisionSphereShape>(0.1f));
+        PhysicsTransform rayFrom(Point3(-8.1f + distanceToAxis, 0.82f, 4.2f));
+        PhysicsTransform rayTo(Point3(-8.1f + distanceToAxis, 0.82f, -0.8f));
+        TemporalObject rayCastObject(pointShape, 0, rayFrom, rayTo);
+        return GJKContinuousCollisionAlgorithm<double, float>().calculateTimeOfImpact(rayCastObject, cylinderObject, std::move(fakeBody)).hasResult();
+    };
+
+    AssertHelper::assertTrue(isRayHitCylinder(0.054f));
+    AssertHelper::assertFalse(isRayHitCylinder(0.059f));
+}
+
 CppUnit::Test* GJKContinuousCollisionAlgorithmTest::suite() {
     auto* suite = new CppUnit::TestSuite("GJKContinuousCollisionAlgorithmTest");
 
     suite->addTest(new CppUnit::TestCaller("rayTest", &GJKContinuousCollisionAlgorithmTest::rayTest));
+    suite->addTest(new CppUnit::TestCaller("rayTestCloseToCylinder", &GJKContinuousCollisionAlgorithmTest::rayTestCloseToCylinder));
 
     return suite;
 }

@@ -8,4 +8,5 @@ class GJKContinuousCollisionAlgorithmTest final : public CppUnit::TestFixture {
         static CppUnit::Test* suite();
 
         void rayTest();
+        void rayTestCloseToCylinder();
 };
