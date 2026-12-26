@@ -10,6 +10,7 @@ namespace urchin {
     class ParameterizedText {
         public:
             static constexpr char TRANSLATABLE_TEXT_PREFIX = '~';
+            static const std::regex PARAMETER_REGEX;
 
             ParameterizedText() = default;
             ParameterizedText(std::string, std::vector<std::string>);
@@ -24,8 +25,6 @@ namespace urchin {
             std::string translate(const std::optional<LanguageTranslator>&) const;
 
         private:
-            static const std::regex PARAMETER_REGEX;
-
             std::string text;
             std::vector<std::string> parameters;
     };

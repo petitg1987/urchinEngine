@@ -4,6 +4,7 @@
 #include <UrchinCommon.h>
 
 #include "i18n/LabelTranslator.h"
+#include "i18n/ParameterizedText.h"
 
 namespace urchin {
 
@@ -43,9 +44,9 @@ namespace urchin {
                 auto itFind = secondLanguageLabels.find(firstLabelKey);
                 if (itFind == secondLanguageLabels.end()) {
                     Logger::instance().logError("Translation in '" + secondLanguage + "' not found for label key '" + firstLabelKey + "' but present in '" + firstLanguage + "'");
-                    break;
+                    continue;
                 } else if (i == availableLanguages.size() - 1) {
-                    break; //no need comparison between the last and the first language
+                    continue; //no need to compare the values between the last and the first language
                 }
 
                 std::string secondLabelValue = itFind->second;
@@ -75,6 +76,8 @@ namespace urchin {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on curly bracket for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (std::ranges::count(firstLabelValue, '}') != std::ranges::count(secondLabelValue, '}')) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on curly bracket for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
+                } else if (extractParameters(firstLabelValue) != extractParameters(secondLabelValue)) { //order is important: parameters are replaced by position
+                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on parameters name or order for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (isFirstLetterUpper(firstLabelValue) != isFirstLetterUpper(secondLabelValue)) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on first capital letter for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 }
@@ -101,6 +104,14 @@ namespace urchin {
         }
 
         return false;
+    }
+
+    std::vector<std::string> LabelTranslator::extractParameters(const std::string& labelValue) const {
+        std::vector<std::string> parameters;
+        for (std::sregex_iterator it(labelValue.begin(), labelValue.end(), ParameterizedText::PARAMETER_REGEX); it != std::sregex_iterator(); ++it) {
+            parameters.push_back(it->str());
+        }
+        return parameters;
     }
 
     LabelStatistics LabelTranslator::computeStatistics(const std::string& language) const {

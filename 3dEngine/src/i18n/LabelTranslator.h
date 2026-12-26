@@ -32,6 +32,7 @@ namespace urchin {
             void logMissingTranslation(const std::string&, const std::string&) const;
 
             bool isFirstLetterUpper(std::string_view) const;
+            std::vector<std::string> extractParameters(const std::string&) const;
 
             const std::string FILE_PREFIX;
             const std::string FILE_POSTFIX;
