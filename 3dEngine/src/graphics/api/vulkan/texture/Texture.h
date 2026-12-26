@@ -56,6 +56,8 @@ namespace urchin {
 
             void initialize();
 
+            void updateData(const void*);
+
             TextureType getTextureType() const;
             unsigned int getWidth() const;
             unsigned int getHeight() const;
@@ -73,6 +75,7 @@ namespace urchin {
             void cleanup();
 
             void createTextureImage();
+            void uploadData(VkImageLayout);
             std::size_t getImageSize() const;
             VkImageUsageFlags getImageUsage() const;
             void transitionImageLayout(VkImage, VkImageLayout, VkImageLayout, uint32_t) const;

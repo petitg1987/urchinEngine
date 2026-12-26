@@ -164,6 +164,20 @@ namespace urchin {
         }
     }
 
+    void Texture::updateData(const void* newDataPtr) {
+        if (nbImages != 1 || writableTexture || isDepthFormat()) {
+            throw std::runtime_error("Update of data is not supported for the texture: " + getName());
+        }
+
+        auto newDataCharPtr = static_cast<const uint8_t*>(newDataPtr);
+        dataPtr.clear();
+        dataPtr.emplace_back(newDataCharPtr, newDataCharPtr + getImageSize());
+
+        if (isInitialized) {
+            uploadData(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
+    }
+
     void Texture::cleanup() {
         if (isInitialized) {
             auto logicalDevice = GraphicsSetupService::instance().getDevices().getLogicalDevice();
@@ -224,7 +238,10 @@ namespace urchin {
     void Texture::createTextureImage() {
         bool isCubeMap = textureType == TextureType::CUBE_MAP;
         textureImage = ImageHelper::createImage(getName(), width, height, layer, mipLevels, isCubeMap, getVkFormat(), VK_IMAGE_TILING_OPTIMAL, getImageUsage(), textureImageMemory);
+        uploadData(VK_IMAGE_LAYOUT_UNDEFINED);
+    }
 
+    void Texture::uploadData(VkImageLayout currentLayout) {
         auto allocator = GraphicsSetupService::instance().getAllocator();
         VkDeviceSize allImagesSize = getImageSize() * dataPtr.size();
 
@@ -245,7 +262,7 @@ namespace urchin {
         vmaUnmapMemory(allocator, stagingBufferMemory);
 
         if (!isDepthFormat()) { //depth image layout transition is automatically done in render pass (see 'layout' and 'finalLayout' properties)
-            transitionImageLayout(textureImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels);
+            transitionImageLayout(textureImage, currentLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels);
             copyBufferToImage(stagingBuffer, textureImage);
             if (!hasMipmap()) {
                 VkImageLayout newLayout = outputUsage == OutputUsage::GRAPHICS ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_GENERAL;
@@ -300,6 +317,11 @@ namespace urchin {
                 barrier.srcAccessMask = 0;
                 barrier.dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
                 barrier.srcStageMask = VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT;
+                barrier.dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+            } else if (oldLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) { //wait for the frames in flight reading the texture
+                barrier.srcAccessMask = VK_ACCESS_2_SHADER_READ_BIT;
+                barrier.dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+                barrier.srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
                 barrier.dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
             } else if (oldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL && newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
                 barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
