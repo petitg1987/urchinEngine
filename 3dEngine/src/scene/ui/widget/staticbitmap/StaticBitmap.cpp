@@ -138,7 +138,7 @@ namespace urchin {
         this->texture = std::move(texture);
         changeTexture(this->texture);
         if (repeatTileSize.has_value()) {
-            notifyObservers(this, SIZE_UPDATED); //texture coordinates depend on the texture proportion
+            notifyObservers(this, TEX_COORDINATES_UPDATED);
         }
     }
 

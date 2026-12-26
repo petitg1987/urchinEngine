@@ -56,6 +56,7 @@ namespace urchin {
             void createOrUpdateWidget() override;
             bool requireRenderer() const override;
             void uninitialize() override;
+            void prepareWidgetRendering(float) override;
 
             int getMaxWidthPixel() const;
 

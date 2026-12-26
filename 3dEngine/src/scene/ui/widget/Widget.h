@@ -33,6 +33,7 @@ namespace urchin {
                 SET_IN_FOREGROUND, //Widget should be set in the foreground
                 TEXTURE_UPDATED,
                 SIZE_UPDATED,
+                TEX_COORDINATES_UPDATED, //texture coordinates should be refreshed without change of the widget size
                 POSITION_UPDATED,
                 ALPHA_FACTOR_UPDATED
             };

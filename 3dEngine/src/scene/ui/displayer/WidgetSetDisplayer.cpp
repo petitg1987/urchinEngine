@@ -67,6 +67,8 @@ namespace urchin {
                 } else if (notificationType == Widget::SIZE_UPDATED) {
                     displayer->updateCoordinates();
                     displayer->updateScissor();
+                } else if (notificationType == Widget::TEX_COORDINATES_UPDATED) {
+                    displayer->updateCoordinates();
                 } else if (notificationType == Widget::POSITION_UPDATED) {
                     displayer->updateScissor();
                 } else if (notificationType == Widget::ALPHA_FACTOR_UPDATED) {
@@ -119,6 +121,7 @@ namespace urchin {
     void WidgetSetDisplayer::observeWidgetUpdate(Widget& widget) {
         widget.addObserver(this, Widget::TEXTURE_UPDATED);
         widget.addObserver(this, Widget::SIZE_UPDATED);
+        widget.addObserver(this, Widget::TEX_COORDINATES_UPDATED);
         widget.addObserver(this, Widget::POSITION_UPDATED);
         widget.addObserver(this, Widget::ALPHA_FACTOR_UPDATED);
     }
@@ -126,6 +129,7 @@ namespace urchin {
     void WidgetSetDisplayer::unobserveWidgetUpdate(Widget& widget) {
         widget.removeObserver(this, Widget::ALPHA_FACTOR_UPDATED);
         widget.removeObserver(this, Widget::POSITION_UPDATED);
+        widget.removeObserver(this, Widget::TEX_COORDINATES_UPDATED);
         widget.removeObserver(this, Widget::SIZE_UPDATED);
         widget.removeObserver(this, Widget::TEXTURE_UPDATED);
     }

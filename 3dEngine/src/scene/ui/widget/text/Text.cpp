@@ -61,6 +61,13 @@ namespace urchin {
         Widget::uninitialize();
     }
 
+    void Text::prepareWidgetRendering(float) {
+        if (getTexture() != font->getTexture()) { //font texture has been replaced by a bigger one because of new glyphs loaded by other texts
+            changeTexture(font->getTexture());
+            notifyObservers(this, TEX_COORDINATES_UPDATED);
+        }
+    }
+
     WidgetType Text::getWidgetType() const {
         return WidgetType::TEXT;
     }
@@ -248,13 +255,16 @@ namespace urchin {
         assert(textureCoord.empty());
         textureCoord.reserve(baseText.size() * 6);
 
+        auto textureWidth = (float)getTexture()->getWidth();
+        auto textureHeight = (float)getTexture()->getHeight();
+
         for (const TextLine& textLine : cutTextLines) { //each line
             for (char32_t textLetter : textLine.text) { //each letter
                 const Glyph& glyph = font->getGlyph(textLetter);
-                float sMin = glyph.texCoordTopLeft.X;
-                float tMin = glyph.texCoordTopLeft.Y;
-                float sMax = glyph.texCoordBottomRight.X;
-                float tMax = glyph.texCoordBottomRight.Y;
+                float sMin = (float)glyph.texturePosition.X / textureWidth;
+                float tMin = (float)glyph.texturePosition.Y / textureHeight;
+                float sMax = (float)(glyph.texturePosition.X + (int)glyph.bitmapWidth) / textureWidth;
+                float tMax = (float)(glyph.texturePosition.Y + (int)glyph.bitmapHeight) / textureHeight;
 
                 textureCoord.emplace_back(sMin, tMin);
                 textureCoord.emplace_back(sMax, tMin);
@@ -286,6 +296,11 @@ namespace urchin {
                 height = std::max(height, letterHeight);
             }
             width = std::max(width, computeLineWidth(textLine));
+        }
+
+        //new glyphs could have been loaded
+        if (getTexture() != font->getTexture()) {
+            changeTexture(font->getTexture());
         }
 
         std::size_t numberOfInterLines = cutTextLines.empty() ? 0 : cutTextLines.size() - 1;
