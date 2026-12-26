@@ -4,12 +4,10 @@
 #include "scene/ui/displayer/WidgetSetDisplayer.h"
 #include "resources/ResourceRetriever.h"
 #include "resources/font/Font.h"
+#include "resources/font/UnicodeUtil.h"
 #include "graphics/render/shader/ShaderBuilder.h"
 
 namespace urchin {
-
-    //debug parameters
-    constexpr auto DEBUG_DISPLAY_FONT_TEXTURE = False();
 
     UIRenderer::UIRenderer(float gammaFactor, RenderTarget& renderTarget, I18nService& i18nService) :
             Renderer(gammaFactor),
@@ -141,22 +139,6 @@ namespace urchin {
         //widgets resize
         for (long i = (long)widgets.size() - 1; i >= 0; --i) {
             widgets[(std::size_t)i]->onResize();
-        }
-
-        //debug
-        if (DEBUG_DISPLAY_FONT_TEXTURE) {
-            auto font = ResourceRetriever::instance().getResource<Font>("UI/fontText.ttf", {
-                {"fontSize", "16"},
-                {"fontColor", "1.0 1.0 1.0"},
-                {"useMipmap", "1"}
-            });
-
-            auto textureDisplayer = std::make_unique<TextureRenderer>(font->getTexture(), TextureRenderer::DEFAULT_VALUE);
-            textureDisplayer->setPosition(TextureRenderer::USER_DEFINED_X, TextureRenderer::USER_DEFINED_Y);
-            textureDisplayer->setSize(20.0f, (float)font->getDimensionTexture() + 20.0f, 20.0f, (float)font->getDimensionTexture() + 20.0f);
-            textureDisplayer->enableTransparency();
-            textureDisplayer->initialize("[DEBUG] font texture", renderTarget, sceneWidth, sceneHeight, -1.0f, -1.0f);
-            debugFont = std::move(textureDisplayer);
         }
     }
 
@@ -434,12 +416,6 @@ namespace urchin {
             widgetSetDisplayer->updateWidgets(widgetsToRender);
 
             widgetSetDisplayer->prepareRendering(renderingOrder, projectionViewMatrix, cameraJitter);
-        }
-
-        //debug
-        if (debugFont) {
-            renderingOrder++;
-            debugFont->prepareRendering(renderingOrder);
         }
     }
 

@@ -2,6 +2,7 @@
 #include <UrchinCommon.h>
 
 #include "scene/ui/widget/textbox/TextBox.h"
+#include "resources/font/UnicodeUtil.h"
 #include "scene/ui/widget/TextFieldConst.h"
 
 namespace urchin {

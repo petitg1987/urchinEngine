@@ -1,4 +1,5 @@
 #include "scene/ui/widget/textarea/Textarea.h"
+#include "resources/font/UnicodeUtil.h"
 #include "scene/ui/widget/TextFieldConst.h"
 
 namespace urchin {
@@ -357,7 +358,7 @@ namespace urchin {
         std::size_t textCursorIndex = text->baseTextIndexToCutTextIndex(cursorIdx, wordCutIndexPositioning);
         std::size_t currentIndex = 0;
 
-        Point2<int> computedCursorPosition(0.0f, 0.0f);
+        Point2<int> computedCursorPosition;
         computedCursorPosition.Y = 0.0f;
         for (const TextLine& textLine : text->getCutTextLines()) {
             computedCursorPosition.X = 0.0f;

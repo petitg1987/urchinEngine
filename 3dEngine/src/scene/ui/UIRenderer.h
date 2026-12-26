@@ -114,8 +114,6 @@ namespace urchin {
             mutable EverGrowQueue<Widget*> widgetsQueue;
             mutable EverGrowQueue<Widget*> postponedWidgetsQueue;
             mutable std::vector<Widget*> widgetsToRender;
-
-            std::unique_ptr<TextureRenderer> debugFont;
     };
 
 }
