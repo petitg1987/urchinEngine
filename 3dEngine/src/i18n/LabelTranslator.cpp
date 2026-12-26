@@ -55,32 +55,20 @@ namespace urchin {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on emptiness for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (std::isspace(firstLabelValue[0]) != std::isspace(secondLabelValue[0])) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on first spacing letter for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (std::ispunct(firstLabelValue[0]) != std::ispunct(secondLabelValue[0])) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on first punctuation letter for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (firstLabelValue.ends_with(' ') != secondLabelValue.ends_with(' ')) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on space ending for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (firstLabelValue.ends_with(':') != secondLabelValue.ends_with(':')) {
+                } else if (endsWithColon(firstLabelValue) != endsWithColon(secondLabelValue)) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on colon ending for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (firstLabelValue.ends_with(": ") != secondLabelValue.ends_with(": ")) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on colon+space ending for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (std::ispunct(firstLabelValue[firstLabelValue.size() - 1]) != std::ispunct(secondLabelValue[secondLabelValue.size() - 1])) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on punctuation ending for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (std::ranges::count(firstLabelValue, '\n') != std::ranges::count(secondLabelValue, '\n')) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on line return for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (StringUtil::countOccurrence(firstLabelValue, "\n ") != StringUtil::countOccurrence(secondLabelValue, "\n ")) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on line return+space for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (std::ranges::count(firstLabelValue, '(') != std::ranges::count(secondLabelValue, '(')) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on open parentheses for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (std::ranges::count(firstLabelValue, ')') != std::ranges::count(secondLabelValue, ')')) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on close parentheses for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (std::ranges::count(firstLabelValue, '{') != std::ranges::count(secondLabelValue, '{')) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on curly bracket for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (std::ranges::count(firstLabelValue, '}') != std::ranges::count(secondLabelValue, '}')) {
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on curly bracket for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 } else if (extractParameters(firstLabelValue) != extractParameters(secondLabelValue)) { //order is important: parameters are replaced by position
                     Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on parameters name or order for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
-                } else if (isFirstLetterUpper(firstLabelValue) != isFirstLetterUpper(secondLabelValue)) {
-                    Logger::instance().logError("Translation value for label '" + firstLabelKey + "' are different on first capital letter for languages '" + firstLanguage + "' and '" + secondLanguage + "'");
                 }
             }
         }
@@ -103,25 +91,8 @@ namespace urchin {
         }
     }
 
-    bool LabelTranslator::isFirstLetterUpper(std::string_view sentence) const {
-        const char* textIt = &sentence[0];
-        const char* textEndIt = textIt + sentence.size();
-        while (textIt != textEndIt) {
-            char32_t firstLEtterCp = StringUtil::readNextCodepoint(textIt, textEndIt);
-
-            if (firstLEtterCp == L'À' || firstLEtterCp == L'Ç' || firstLEtterCp == L'É' || firstLEtterCp == L'È' || firstLEtterCp == L'Ê' || firstLEtterCp == L'Ù' || firstLEtterCp == L'Á') {
-                return true;
-            }
-
-            if (firstLEtterCp <= std::numeric_limits<char>::max()) {
-                char char8 = static_cast<char>(firstLEtterCp);
-                if (std::isalpha(char8)) {
-                    return std::isupper(char8);
-                }
-            }
-        }
-
-        return false;
+    bool LabelTranslator::endsWithColon(std::string_view text) const {
+        return text.ends_with(":") || text.ends_with("：" /* Chinese colon */);
     }
 
     std::vector<std::string> LabelTranslator::extractParameters(const std::string& labelValue) const {
