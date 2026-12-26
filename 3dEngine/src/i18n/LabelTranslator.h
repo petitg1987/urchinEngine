@@ -25,6 +25,7 @@ namespace urchin {
 
         private:
             void loadAvailableLanguages();
+            void checkCharactersSupported() const;
 
             void loadLanguageLabels(const std::string&);
             std::map<std::string, std::string, std::less<>> retrieveLanguageLabels(const std::string&) const;

@@ -5,6 +5,7 @@
 
 #include "i18n/LabelTranslator.h"
 #include "i18n/ParameterizedText.h"
+#include "resources/font/UnicodeUtil.h"
 
 namespace urchin {
 
@@ -83,6 +84,23 @@ namespace urchin {
                 }
             }
         }
+
+        checkCharactersSupported();
+    }
+
+    void LabelTranslator::checkCharactersSupported() const {
+        for (const std::string& language : availableLanguages) {
+            auto labels = retrieveLanguageLabels(language);
+            for (const auto& [labelKey, labelValue] : labels) {
+                std::vector<char32_t> characters;
+                StringUtil::readCodepoints(labelValue, characters);
+                for (char32_t character : characters) {
+                    if (character != U'\n' && !UnicodeUtil::isCharacterDisplayable(character)) {
+                        throw std::runtime_error("Character '" + StringUtil::readUtf8String(std::vector{character}) + "' not supported in language '" + language + "' for label key '" + labelKey + "'");
+                    }
+                }
+            }
+        }
     }
 
     bool LabelTranslator::isFirstLetterUpper(std::string_view sentence) const {
@@ -115,12 +133,8 @@ namespace urchin {
     }
 
     LabelStatistics LabelTranslator::computeStatistics(const std::string& language) const {
-        LabelStatistics labelStatistics{};
         auto labels = retrieveLanguageLabels(language);
-
-        labelStatistics.labelsCount = (unsigned int)labels.size();
-        labelStatistics.wordsCount = 0;
-
+        LabelStatistics labelStatistics{.labelsCount = (unsigned int)labels.size(), .wordsCount = 0};
         for (const std::string& value : std::views::values(labels)) {
             std::string text = value;
 
