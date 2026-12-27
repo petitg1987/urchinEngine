@@ -3,11 +3,14 @@
 #include <cmath>
 #ifdef _WIN32
     #include <windows.h>
+    #include <psapi.h>
     #include <set>
 #else
     #include "sys/utsname.h"
     #include "sys/sysinfo.h"
     #include <zconf.h>
+    #include <unistd.h>
+    #include <fstream>
     #include <algorithm>
     #include "system/CommandExecutor.h"
     #include "util/TypeConverter.h"
@@ -61,6 +64,24 @@ namespace urchin {
             struct sysinfo sysInfo = {};
             if (!sysinfo(&sysInfo)) {
                 return sysInfo.totalram * ((uint64_t)sysInfo.mem_unit);
+            }
+            return 0L;
+        #endif
+    }
+
+    uint64_t SystemInfo::retrieveUsedMemory() {
+        #ifdef _WIN32
+            PROCESS_MEMORY_COUNTERS memoryCounters = {};
+            if (K32GetProcessMemoryInfo(GetCurrentProcess(), &memoryCounters, sizeof(memoryCounters))) {
+                return (uint64_t)memoryCounters.WorkingSetSize;
+            }
+            return 0L;
+        #else
+            std::ifstream memoryFile("/proc/self/statm");
+            uint64_t virtualPages = 0;
+            uint64_t residentPages = 0;
+            if (memoryFile >> virtualPages >> residentPages) {
+                return residentPages * (uint64_t)sysconf(_SC_PAGESIZE);
             }
             return 0L;
         #endif

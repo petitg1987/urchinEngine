@@ -17,6 +17,7 @@ namespace urchin {
             static std::string retrieveOsInfo();
             static unsigned int retrieveCpuCores();
             static uint64_t retrieveTotalMemory();
+            static uint64_t retrieveUsedMemory();
             static std::string retrieveGraphicsCardNames();
             static std::string retrieveLibcVersion();
 

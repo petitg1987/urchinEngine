@@ -11,6 +11,8 @@ namespace urchin {
             physicsDtMs(0.0f),
             usedVideoMemoryGB(0.0f),
             totalVideoMemoryGB(0.0f),
+            usedMemoryGB(0.0f),
+            totalMemoryGB((float)((double)SystemInfo::retrieveTotalMemory() / 1'000'000'000.0)),
             metricsEventCount(0) {
 
     }
@@ -35,6 +37,14 @@ namespace urchin {
         return totalVideoMemoryGB;
     }
 
+    float MetricsDisplayUtil::getUsedMemoryGB() const {
+        return usedMemoryGB;
+    }
+
+    float MetricsDisplayUtil::getTotalMemoryGB() const {
+        return totalMemoryGB;
+    }
+
     bool MetricsDisplayUtil::refresh() {
         bool metricsUpdated = false;
 
@@ -48,6 +58,7 @@ namespace urchin {
             physicsDtMs = physicsTotalDtMs / (float)metricsEventCount;
             usedVideoMemoryGB = (float)((double)scene.getUsedVideoMemory() / 1'000'000'000.0);
             totalVideoMemoryGB = (float)((double)scene.getTotalVideoMemory() / 1'000'000'000.0);
+            usedMemoryGB = (float)((double)SystemInfo::retrieveUsedMemory() / 1'000'000'000.0);
 
             graphicsTotalDtMs = 0.0f;
             physicsTotalDtMs = 0.0f;

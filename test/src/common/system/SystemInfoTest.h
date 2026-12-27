@@ -10,5 +10,6 @@ class SystemInfoTest final : public CppUnit::TestFixture {
         void retrieveOsInfo();
         void retrieveCpuCores();
         void retrieveTotalMemory();
+        void retrieveUsedMemory();
         void retrieveGraphicsCardNames();
 };

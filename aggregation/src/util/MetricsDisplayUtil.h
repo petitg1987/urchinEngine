@@ -15,6 +15,8 @@ namespace urchin {
             float getPhysicsDtMs() const;
             float getUsedVideoMemoryGB() const;
             float getTotalVideoMemoryGB() const;
+            float getUsedMemoryGB() const;
+            float getTotalMemoryGB() const;
 
             bool refresh();
 
@@ -31,6 +33,8 @@ namespace urchin {
             float physicsDtMs;
             float usedVideoMemoryGB;
             float totalVideoMemoryGB;
+            float usedMemoryGB;
+            float totalMemoryGB;
 
             unsigned int metricsEventCount;
             std::chrono::high_resolution_clock::time_point metricsTextLastRefreshTime;

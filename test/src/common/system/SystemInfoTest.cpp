@@ -24,6 +24,13 @@ void SystemInfoTest::retrieveTotalMemory() {
     AssertHelper::assertTrue(totalMemory > 4000000000 && totalMemory < 512000000000, "Wrong total of memory");
 }
 
+void SystemInfoTest::retrieveUsedMemory() {
+    uint64_t usedMemory = SystemInfo::retrieveUsedMemory();
+
+    AssertHelper::assertTrue(usedMemory > 1'000'000);
+    AssertHelper::assertTrue(usedMemory < SystemInfo::retrieveTotalMemory());
+}
+
 void SystemInfoTest::retrieveGraphicsCardNames() {
     std::string graphicsCardNames = SystemInfo::retrieveGraphicsCardNames();
 
@@ -36,6 +43,7 @@ CppUnit::Test* SystemInfoTest::suite() {
     suite->addTest(new CppUnit::TestCaller("retrieveOsInfo", &SystemInfoTest::retrieveOsInfo));
     suite->addTest(new CppUnit::TestCaller("retrieveCpuCores", &SystemInfoTest::retrieveCpuCores));
     suite->addTest(new CppUnit::TestCaller("retrieveTotalMemory", &SystemInfoTest::retrieveTotalMemory));
+    suite->addTest(new CppUnit::TestCaller("retrieveUsedMemory", &SystemInfoTest::retrieveUsedMemory));
     suite->addTest(new CppUnit::TestCaller("retrieveGraphicsCardNames", &SystemInfoTest::retrieveGraphicsCardNames));
 
     return suite;
