@@ -17,14 +17,13 @@ struct FT_GlyphSlotRec_;
 
 namespace urchin {
 
-    struct Glyph { //glyph is a letter
+    struct Glyph {
         unsigned int bitmapWidth;
         unsigned int bitmapHeight;
         int shiftX;
         int shiftY;
         int letterWidth;
-        int letterHeight;
-        Point2<int> texturePosition; //position in pixel of the top left corner of the glyph in the texture: never changes, even when the texture is replaced
+        Point2<int> texturePosition; //position in pixel of the top left corner of the glyph in the texture
     };
 
     class Font final : public Resource {
@@ -38,7 +37,8 @@ namespace urchin {
             const Glyph& getOrLoadGlyph(char32_t) const;
             const std::shared_ptr<Texture>& getTexture() const;
             unsigned int getSpaceBetweenLines() const;
-            unsigned int getHeight() const;
+            unsigned int getMaxCapitalHeight() const;
+            unsigned int getCapitalReferenceHeight() const;
 
         private:
             struct LibraryDeleter {
@@ -51,10 +51,13 @@ namespace urchin {
             void initializeLibrary();
             std::unique_ptr<FT_FaceRec_, FaceDeleter> loadFace(const std::string&) const;
             const FT_GlyphSlotRec_& renderGlyph(char32_t) const;
+            int computeFallbackShiftY() const;
             Glyph loadGlyph(char32_t) const;
             std::vector<std::array<unsigned char, 4>> buildTexels() const;
 
             static constexpr unsigned int INITIAL_ATLAS_SIZE = 128;
+            static constexpr char32_t CAPITAL_REFERENCE_CHARACTER = U'H';
+            static constexpr char32_t FALLBACK_REFERENCE_CHARACTER = U'\u56FD'; //国: fills most of the height of the Chinese characters //TODO review
 
             std::string ttfFilename;
             std::string fallbackFilename;
@@ -63,11 +66,13 @@ namespace urchin {
             bool useMipmap;
 
             std::unique_ptr<FT_LibraryRec_, LibraryDeleter> library;
-            std::unique_ptr<FT_FaceRec_, FaceDeleter> face; //must be destroyed before the library
-            std::unique_ptr<FT_FaceRec_, FaceDeleter> fallbackFace; //face used for the characters missing in the main face (can be null)
-            int bitmapTopA;
+            std::unique_ptr<FT_FaceRec_, FaceDeleter> face;
+            std::unique_ptr<FT_FaceRec_, FaceDeleter> fallbackFace;
+            int capitalReferenceTop;
+            unsigned int capitalReferenceHeight;
+            int fallbackShiftY; //vertical shift to center the characters of the fallback face on the letter 'H' of the main face
             unsigned int spaceBetweenLines;
-            unsigned int height;
+            unsigned int maxCapitalHeight;
 
             //cache filled on demand
             mutable std::unordered_map<char32_t, Glyph> glyphs;

@@ -33,6 +33,10 @@ void TextCutterTest::chineseWithLatinWord() {
     assertCutText("观察Room房间", 35, {"观察", "Room房", "间"}, TextCutType::MIDDLE_WORD);
 }
 
+void TextCutterTest::koreanWords() {
+    assertCutText("방을 확인", 40, {"방을", "확인"}, TextCutType::WORD);
+}
+
 void TextCutterTest::punctuationNotAtLineStart() {
     assertCutText("观察房，间找", 30, {"观察", "房，间", "找"}, TextCutType::MIDDLE_WORD);
 }
@@ -80,6 +84,7 @@ CppUnit::Test* TextCutterTest::suite() {
     suite->addTest(new CppUnit::TestCaller("chineseWithSpace", &TextCutterTest::chineseWithSpace));
     suite->addTest(new CppUnit::TestCaller("chineseCutOnSpace", &TextCutterTest::chineseCutOnSpace));
     suite->addTest(new CppUnit::TestCaller("chineseWithLatinWord", &TextCutterTest::chineseWithLatinWord));
+    suite->addTest(new CppUnit::TestCaller("koreanWords", &TextCutterTest::koreanWords));
     suite->addTest(new CppUnit::TestCaller("punctuationNotAtLineStart", &TextCutterTest::punctuationNotAtLineStart));
     suite->addTest(new CppUnit::TestCaller("punctuationNotAtLineEnd", &TextCutterTest::punctuationNotAtLineEnd));
     suite->addTest(new CppUnit::TestCaller("consecutivePunctuations", &TextCutterTest::consecutivePunctuations));

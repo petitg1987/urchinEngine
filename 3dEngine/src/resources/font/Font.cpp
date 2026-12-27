@@ -15,9 +15,11 @@ namespace urchin {
             fontSize(fontSize),
             fontColor(fontColor),
             useMipmap(useMipmap),
-            bitmapTopA(0),
+            capitalReferenceTop(0),
+            capitalReferenceHeight(0),
+            fallbackShiftY(0),
             spaceBetweenLines(0),
-            height(0),
+            maxCapitalHeight(0),
             glyphAtlas(INITIAL_ATLAS_SIZE, std::clamp(fontSize / 8u, 2u, 8u)),
             isTextureOutdated(true) {
         initializeLibrary();
@@ -27,7 +29,10 @@ namespace urchin {
         }
 
         spaceBetweenLines = MathFunction::roundToUInt((float)face->size->metrics.height / 64.0f);
-        bitmapTopA = renderGlyph(U'A').bitmap_top;
+        const FT_GlyphSlotRec_& capitalGlyphSlot = renderGlyph(CAPITAL_REFERENCE_CHARACTER);
+        capitalReferenceTop = capitalGlyphSlot.bitmap_top;
+        capitalReferenceHeight = capitalGlyphSlot.bitmap.rows;
+        fallbackShiftY = computeFallbackShiftY();
 
         //preload the most common characters to avoid many updates of the texture
         for (char32_t character = U' ' /* ASCII 20 */; character <= U'~' /* ASCII 126 */; ++character) {
@@ -35,7 +40,7 @@ namespace urchin {
         }
 
         for (char32_t character = U'A'; character <= U'Z'; ++character) {
-            height = std::max(height, getOrLoadGlyph(character).bitmapHeight);
+            maxCapitalHeight = std::max(maxCapitalHeight, getOrLoadGlyph(character).bitmapHeight);
         }
     }
 
@@ -69,7 +74,7 @@ namespace urchin {
         return loadedFace;
     }
 
-    const FT_GlyphSlotRec_& Font::renderGlyph(char32_t unicodeCharacter) const { //TODO Fallback by each individual character ?
+    const FT_GlyphSlotRec_& Font::renderGlyph(char32_t unicodeCharacter) const {
         FT_Face characterFace = face.get();
         FT_UInt glyphIndex = FT_Get_Char_Index(face.get(), unicodeCharacter);
         if (glyphIndex == 0 && fallbackFace) {
@@ -90,6 +95,18 @@ namespace urchin {
         return *characterFace->glyph;
     }
 
+    int Font::computeFallbackShiftY() const {
+        if (!fallbackFace || FT_Get_Char_Index(fallbackFace.get(), FALLBACK_REFERENCE_CHARACTER) == 0) {
+            return 0;
+        }
+        const FT_GlyphSlotRec_& glyphSlot = renderGlyph(FALLBACK_REFERENCE_CHARACTER);
+        if (glyphSlot.face != fallbackFace.get()) {
+            return 0; //the main face has its own Chinese characters
+        }
+        float referenceCenterY = (float)(capitalReferenceTop - glyphSlot.bitmap_top) + (float)glyphSlot.bitmap.rows / 2.0f;
+        return MathFunction::roundToInt(referenceCenterY - (float)capitalReferenceHeight / 2.0f);
+    }
+
     Glyph Font::loadGlyph(char32_t unicodeCharacter) const {
         const FT_GlyphSlotRec_& glyphSlot = renderGlyph(unicodeCharacter);
 
@@ -98,9 +115,11 @@ namespace urchin {
         glyph.bitmapWidth = bitmap.width;
         glyph.bitmapHeight = bitmap.rows;
         glyph.shiftX = glyphSlot.bitmap_left;
-        glyph.shiftY = glyphSlot.bitmap_top - bitmapTopA;
+        glyph.shiftY = glyphSlot.bitmap_top - capitalReferenceTop;
         glyph.letterWidth = (int)(glyphSlot.advance.x >> 6);
-        glyph.letterHeight = (int)bitmap.rows;
+        if (fallbackFace && glyphSlot.face == fallbackFace.get()) {
+            glyph.shiftY += fallbackShiftY;
+        }
 
         if (glyph.bitmapWidth > 0 && glyph.bitmapHeight > 0) {
             assert(bitmap.pitch >= 0);
@@ -178,8 +197,18 @@ namespace urchin {
         return spaceBetweenLines;
     }
 
-    unsigned int Font::getHeight() const {
-        return height;
+    /**
+     * @return Height of the highest capital letter (e.g. 'Q')
+     */
+    unsigned int Font::getMaxCapitalHeight() const {
+        return maxCapitalHeight;
+    }
+
+    /**
+     * @return Height of the letter 'H'
+     */
+    unsigned int Font::getCapitalReferenceHeight() const {
+        return capitalReferenceHeight;
     }
 
 }

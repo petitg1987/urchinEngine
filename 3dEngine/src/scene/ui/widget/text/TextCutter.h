@@ -27,7 +27,7 @@ namespace urchin {
             static TextLine buildLine(std::span<const char32_t>, std::size_t, std::size_t, TextCutType);
 
             static bool isCutAllowedBetween(char32_t, char32_t);
-            static bool isCjkCharacter(char32_t);
+            static bool isWrittenWithoutSpace(char32_t);
             static bool isForbiddenAtLineStart(char32_t);
             static bool isForbiddenAtLineEnd(char32_t);
     };

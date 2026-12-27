@@ -2,6 +2,7 @@
 #include <string_view>
 
 #include "scene/ui/widget/text/TextCutter.h"
+#include "resources/font/UnicodeUtil.h"
 
 namespace urchin {
 
@@ -61,10 +62,10 @@ namespace urchin {
     }
 
     /**
-     * @return True when the text can be cut between the two letters although there is no space: CJK texts have no space between the words
+     * @return True when the text can be cut between the two letters although there is no space: Chinese and Japanese texts have no space between the words
      */
     bool TextCutter::isCutAllowedBetween(char32_t previousLetter, char32_t letter) {
-        if (!isCjkCharacter(previousLetter) && !isCjkCharacter(letter)) {
+        if (!isWrittenWithoutSpace(previousLetter) && !isWrittenWithoutSpace(letter)) {
             return false;
         } else if (previousLetter == U' ') {
             return false; //cut on the space instead
@@ -72,16 +73,9 @@ namespace urchin {
         return !isForbiddenAtLineEnd(previousLetter) && !isForbiddenAtLineStart(letter);
     }
 
-    bool TextCutter::isCjkCharacter(char32_t letter) {
+    bool TextCutter::isWrittenWithoutSpace(char32_t letter) {
         //Korean characters are excluded because Korean words are separated by spaces
-        return (letter >= 0x2E80 && letter <= 0x312F) //radicals, CJK punctuation, Hiragana, Katakana, Bopomofo
-                || (letter >= 0x3190 && letter <= 0x4DBF) //CJK strokes, enclosed CJK, CJK extension A
-                || (letter >= 0x4E00 && letter <= 0x9FFF) //CJK unified ideographs
-                || (letter >= 0xF900 && letter <= 0xFAFF) //CJK compatibility ideographs
-                || (letter >= 0xFE30 && letter <= 0xFE4F) //CJK compatibility forms
-                || (letter >= 0xFF00 && letter <= 0xFF9F) //full width ASCII, half width Katakana
-                || (letter >= 0xFFE0 && letter <= 0xFFE6) //full width symbols
-                || (letter >= 0x20000 && letter <= 0x3FFFF); //CJK extensions B and following
+        return UnicodeUtil::isCjkCharacter(letter) && !UnicodeUtil::isKoreanCharacter(letter);
     }
 
     bool TextCutter::isForbiddenAtLineStart(char32_t letter) {

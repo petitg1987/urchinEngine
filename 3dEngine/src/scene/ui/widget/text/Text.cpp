@@ -289,13 +289,12 @@ namespace urchin {
 
         //compute widget size
         float width = 0.0f;
-        float height = 0.0f;
-        for (const auto& textLine : cutTextLines) { //each line
-            for (char32_t textLetter : textLine.text) { //each letter
-                auto letterHeight = (float)font->getOrLoadGlyph(textLetter).letterHeight;
-                height = std::max(height, letterHeight);
-            }
+        for (const TextLine& textLine : cutTextLines) {
             width = std::max(width, computeLineWidth(textLine));
+        }
+        float height = 0.0f;
+        if (!baseText.empty()) {
+            height = (float)(font->getCapitalReferenceHeight() + ((cutTextLines.size() - 1) * font->getSpaceBetweenLines()));
         }
 
         //new glyphs could have been loaded
@@ -303,10 +302,6 @@ namespace urchin {
             changeTexture(font->getTexture());
         }
 
-        std::size_t numberOfInterLines = cutTextLines.empty() ? 0 : cutTextLines.size() - 1;
-        if (numberOfInterLines > 0) {
-            height = (float)(font->getHeight() + (numberOfInterLines * font->getSpaceBetweenLines()));
-        }
         Widget::updateSize(Size(width, height, PIXEL));
     }
 
