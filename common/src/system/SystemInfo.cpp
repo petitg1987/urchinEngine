@@ -225,7 +225,7 @@ namespace urchin {
         try {
             #ifdef _WIN32
                 char locale[10];
-		        int localeLength = GetLocaleInfo(GetSystemDefaultUILanguage(), LOCALE_SISO639LANGNAME, locale, sizeof(locale));
+		        int localeLength = GetLocaleInfo(GetUserDefaultUILanguage(), LOCALE_SISO639LANGNAME, locale, sizeof(locale));
 		        std::string userLocale(locale, (unsigned long)localeLength);
                 if (!userLocale.empty() && (int)userLocale[userLocale.size() - 1] == 0) {
                     userLocale.resize(userLocale.size() - 1);
