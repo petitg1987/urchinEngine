@@ -15,6 +15,7 @@ class TextTest final : public CppUnit::TestFixture {
         void emptyLineAndCut();
         void centerAlignment();
         void fontTextureReplaced();
+        void fallbackFont();
 
     private:
         std::unique_ptr<urchin::UIRenderer> setupUiRenderer();

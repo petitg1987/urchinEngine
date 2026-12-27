@@ -12,7 +12,12 @@ namespace urchin {
         Vector3<float> fontColor = TypeConverter::toVector3(params.find("fontColor")->second);
         bool useMipmap = TypeConverter::toBool(params.find("useMipmap")->second);
 
-        return std::make_shared<Font>(ttfFilename, fontSize, fontColor, useMipmap);
+        std::string fallbackFilename;
+        if (ConfigService::instance().isExist("ui.fallbackFont") && !ConfigService::instance().getStringValue("ui.fallbackFont").empty()) {
+            fallbackFilename = FileSystem::instance().getResourcesDirectory() + ConfigService::instance().getStringValue("ui.fallbackFont");
+        }
+
+        return std::make_shared<Font>(ttfFilename, fallbackFilename, fontSize, fontColor, useMipmap);
     }
 
 }

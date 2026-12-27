@@ -9,8 +9,9 @@
 
 namespace urchin {
 
-    Font::Font(std::string ttfFilename, unsigned int fontSize, const Vector3<float>& fontColor, bool useMipmap) :
+    Font::Font(std::string ttfFilename, std::string fallbackFilename, unsigned int fontSize, const Vector3<float>& fontColor, bool useMipmap) :
             ttfFilename(std::move(ttfFilename)),
+            fallbackFilename(std::move(fallbackFilename)),
             fontSize(fontSize),
             fontColor(fontColor),
             useMipmap(useMipmap),
@@ -19,11 +20,14 @@ namespace urchin {
             height(0),
             glyphAtlas(INITIAL_ATLAS_SIZE, std::clamp(fontSize / 8u, 2u, 8u)),
             isTextureOutdated(true) {
-        loadFace();
+        initializeLibrary();
+        face = loadFace(this->ttfFilename);
+        if (!this->fallbackFilename.empty()) {
+            fallbackFace = loadFace(this->fallbackFilename);
+        }
 
         spaceBetweenLines = MathFunction::roundToUInt((float)face->size->metrics.height / 64.0f);
-        renderGlyph(U'A');
-        bitmapTopA = face->glyph->bitmap_top;
+        bitmapTopA = renderGlyph(U'A').bitmap_top;
 
         //preload the most common characters to avoid many updates of the texture
         for (char32_t character = U' ' /* ASCII 20 */; character <= U'~' /* ASCII 126 */; ++character) {
@@ -43,45 +47,59 @@ namespace urchin {
         FT_Done_Face(face);
     }
 
-    void Font::loadFace() {
+    void Font::initializeLibrary() {
         FT_Library ftLibrary;
         if (FT_Init_FreeType(&ftLibrary)) {
             throw std::runtime_error("Error of initialization of FreeType, filename: " + ttfFilename + ".");
         }
         library.reset(ftLibrary);
-
-        FT_Face ftFace;
-        int error = FT_New_Face(library.get(), ttfFilename.c_str(), 0, &ftFace);
-        if (error != 0) {
-            throw std::runtime_error("The font file is an invalid format or doesn't exist, filename: " + ttfFilename + ", error id: " + std::to_string(error) + ".");
-        }
-        face.reset(ftFace);
-
-        if (FT_Set_Pixel_Sizes(face.get(), 0, fontSize)) {
-            throw std::runtime_error("Error of specification of the size, filename: " + ttfFilename + ".");
-        }
     }
 
-    void Font::renderGlyph(char32_t unicodeCharacter) const {
+    std::unique_ptr<FT_FaceRec_, Font::FaceDeleter> Font::loadFace(const std::string& filename) const {
+        FT_Face ftFace;
+        int error = FT_New_Face(library.get(), filename.c_str(), 0, &ftFace);
+        if (error != 0) {
+            throw std::runtime_error("The font file is an invalid format or doesn't exist, filename: " + filename + ", error id: " + std::to_string(error) + ".");
+        }
+        std::unique_ptr<FT_FaceRec_, FaceDeleter> loadedFace(ftFace);
+
+        if (FT_Set_Pixel_Sizes(loadedFace.get(), 0, fontSize)) {
+            throw std::runtime_error("Error of specification of the size, filename: " + filename + ".");
+        }
+        return loadedFace;
+    }
+
+    const FT_GlyphSlotRec_& Font::renderGlyph(char32_t unicodeCharacter) const { //TODO Fallback by each individual character ?
+        FT_Face characterFace = face.get();
         FT_UInt glyphIndex = FT_Get_Char_Index(face.get(), unicodeCharacter);
-        if (FT_Load_Glyph(face.get(), glyphIndex, FT_LOAD_DEFAULT)) {
-            throw std::runtime_error("Error with the loading of the glyph " + std::to_string(unicodeCharacter) + ", filename: " + ttfFilename + ".");
+        if (glyphIndex == 0 && fallbackFace) {
+            FT_UInt fallbackGlyphIndex = FT_Get_Char_Index(fallbackFace.get(), unicodeCharacter);
+            if (fallbackGlyphIndex != 0) {
+                characterFace = fallbackFace.get();
+                glyphIndex = fallbackGlyphIndex;
+            }
         }
-        if (FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL)) {
-            throw std::runtime_error("Error of render with the glyph " + std::to_string(unicodeCharacter) + ", filename: " + ttfFilename + ".");
+
+        const std::string& filename = characterFace == face.get() ? ttfFilename : fallbackFilename;
+        if (FT_Load_Glyph(characterFace, glyphIndex, FT_LOAD_DEFAULT)) {
+            throw std::runtime_error("Error with the loading of the glyph " + std::to_string(unicodeCharacter) + ", filename: " + filename + ".");
         }
+        if (FT_Render_Glyph(characterFace->glyph, FT_RENDER_MODE_NORMAL)) {
+            throw std::runtime_error("Error of render with the glyph " + std::to_string(unicodeCharacter) + ", filename: " + filename + ".");
+        }
+        return *characterFace->glyph;
     }
 
     Glyph Font::loadGlyph(char32_t unicodeCharacter) const {
-        renderGlyph(unicodeCharacter);
+        const FT_GlyphSlotRec_& glyphSlot = renderGlyph(unicodeCharacter);
 
-        const FT_Bitmap& bitmap = face->glyph->bitmap;
+        const FT_Bitmap& bitmap = glyphSlot.bitmap;
         Glyph glyph{};
         glyph.bitmapWidth = bitmap.width;
         glyph.bitmapHeight = bitmap.rows;
-        glyph.shiftX = face->glyph->bitmap_left;
-        glyph.shiftY = face->glyph->bitmap_top - bitmapTopA;
-        glyph.letterWidth = (int)(face->glyph->advance.x >> 6);
+        glyph.shiftX = glyphSlot.bitmap_left;
+        glyph.shiftY = glyphSlot.bitmap_top - bitmapTopA;
+        glyph.letterWidth = (int)(glyphSlot.advance.x >> 6);
         glyph.letterHeight = (int)bitmap.rows;
 
         if (glyph.bitmapWidth > 0 && glyph.bitmapHeight > 0) {

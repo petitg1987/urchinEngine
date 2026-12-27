@@ -158,6 +158,19 @@ void TextTest::fontTextureReplaced() {
     AssertHelper::assertFloatEquals(textureCoord[0].Y * (float)text->getTexture()->getHeight(), (float)glyph.texturePosition.Y, 0.01f);
 }
 
+void TextTest::fallbackFont() {
+    auto uiRenderer = setupUiRenderer();
+    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "a认");
+    uiRenderer->addWidget(text);
+
+    const Font& font = text->getFont();
+    int missingCharacterWidth = font.getOrLoadGlyph(0xE000).letterWidth; //character missing in both fonts
+    int fallbackCharacterWidth = font.getOrLoadGlyph(U'认').letterWidth; //character existing only in the fallback font
+    AssertHelper::assertIntEquals(fallbackCharacterWidth, (int)font.getFontSize()); //Chinese characters are as wide as the font size
+    AssertHelper::assertTrue(fallbackCharacterWidth != missingCharacterWidth);
+    AssertHelper::assertFloatEquals(text->getWidth(), (float)(font.getOrLoadGlyph(U'a').letterWidth + fallbackCharacterWidth));
+}
+
 CppUnit::Test* TextTest::suite() {
     auto* suite = new CppUnit::TestSuite("TextTest");
 
@@ -167,6 +180,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("emptyLineAndCut", &TextTest::emptyLineAndCut));
     suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
     suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
+    suite->addTest(new CppUnit::TestCaller("fallbackFont", &TextTest::fallbackFont));
 
     return suite;
 }

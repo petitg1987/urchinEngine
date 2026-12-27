@@ -13,6 +13,7 @@
 
 struct FT_LibraryRec_;
 struct FT_FaceRec_;
+struct FT_GlyphSlotRec_;
 
 namespace urchin {
 
@@ -28,7 +29,7 @@ namespace urchin {
 
     class Font final : public Resource {
         public:
-            Font(std::string, unsigned int, const Vector3<float>&, bool);
+            Font(std::string, std::string, unsigned int, const Vector3<float>&, bool);
             ~Font() override = default;
 
             unsigned int getFontSize() const;
@@ -47,20 +48,23 @@ namespace urchin {
                 void operator()(FT_FaceRec_*) const;
             };
 
-            void loadFace();
-            void renderGlyph(char32_t) const;
+            void initializeLibrary();
+            std::unique_ptr<FT_FaceRec_, FaceDeleter> loadFace(const std::string&) const;
+            const FT_GlyphSlotRec_& renderGlyph(char32_t) const;
             Glyph loadGlyph(char32_t) const;
             std::vector<std::array<unsigned char, 4>> buildTexels() const;
 
             static constexpr unsigned int INITIAL_ATLAS_SIZE = 128;
 
             std::string ttfFilename;
+            std::string fallbackFilename;
             unsigned int fontSize;
             Vector3<float> fontColor;
             bool useMipmap;
 
             std::unique_ptr<FT_LibraryRec_, LibraryDeleter> library;
             std::unique_ptr<FT_FaceRec_, FaceDeleter> face; //must be destroyed before the library
+            std::unique_ptr<FT_FaceRec_, FaceDeleter> fallbackFace; //face used for the characters missing in the main face (can be null)
             int bitmapTopA;
             unsigned int spaceBetweenLines;
             unsigned int height;
