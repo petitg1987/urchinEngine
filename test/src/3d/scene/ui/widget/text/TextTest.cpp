@@ -134,6 +134,8 @@ void TextTest::fontTextureReplaced() {
     auto uiRenderer = setupUiRenderer();
     auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "a");
     uiRenderer->addWidget(text);
+    unsigned int renderingOrder = 0;
+    uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
     std::shared_ptr<Texture> initialTexture = text->getTexture();
 
     std::vector<char32_t> newCharacters;
@@ -145,10 +147,9 @@ void TextTest::fontTextureReplaced() {
     }
     auto otherText = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", StringUtil::readUtf8String(newCharacters));
     uiRenderer->addWidget(otherText);
-    AssertHelper::assertTrue(otherText->getTexture() != initialTexture, "Font texture must be replaced by a bigger one");
 
-    unsigned int renderingOrder = 0;
     uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
+    AssertHelper::assertTrue(otherText->getTexture() != initialTexture, "Font texture must be replaced by a bigger one");
     AssertHelper::assertTrue(text->getTexture() == otherText->getTexture());
 
     std::vector<Point2<float>> textureCoord;
@@ -156,6 +157,34 @@ void TextTest::fontTextureReplaced() {
     const Glyph& glyph = text->getFont().getOrLoadGlyph(U'a');
     AssertHelper::assertFloatEquals(textureCoord[0].X * (float)text->getTexture()->getWidth(), (float)glyph.texturePosition.X, 0.01f);
     AssertHelper::assertFloatEquals(textureCoord[0].Y * (float)text->getTexture()->getHeight(), (float)glyph.texturePosition.Y, 0.01f);
+}
+
+void TextTest::fontTextureUpdatedOnceByRendering() {
+    auto uiRenderer = setupUiRenderer();
+    std::vector<std::shared_ptr<Text>> texts;
+    for (std::size_t i = 0; i < 4; ++i) {
+        texts.push_back(Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "a"));
+        uiRenderer->addWidget(texts.back());
+    }
+    unsigned int renderingOrder = 0;
+    uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
+    std::shared_ptr<Texture> initialTexture = texts[0]->getTexture();
+
+    char32_t newCharacter = 0xA1;
+    for (const auto& text : texts) { //each text requires new glyphs
+        std::vector<char32_t> newCharacters;
+        for (std::size_t i = 0; i < 40; ++i) {
+            newCharacters.push_back(newCharacter++);
+        }
+        text->updateText(StringUtil::readUtf8String(newCharacters));
+        AssertHelper::assertTrue(text->getTexture() == initialTexture, "Font texture must not be updated before the rendering");
+    }
+
+    uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
+    AssertHelper::assertTrue(texts[0]->getTexture() != initialTexture, "Font texture must be replaced by a bigger one");
+    for (const auto& text : texts) {
+        AssertHelper::assertTrue(text->getTexture() == texts[0]->getTexture());
+    }
 }
 
 void TextTest::fontByLanguage() {
@@ -167,6 +196,8 @@ void TextTest::fontByLanguage() {
 
     i18nService->changeLanguage("zh-CN");
     AssertHelper::assertTrue(&text->getFont() != defaultFont);
+    unsigned int renderingOrder = 0;
+    uiRenderer->prepareRendering(0, 0.016f, renderingOrder);
     AssertHelper::assertTrue(text->getTexture() == text->getFont().getTexture());
     AssertHelper::assertFloatEquals(text->getWidth(), (float)text->getFont().getFontSize()); //Chinese characters are as wide as the font size
 
@@ -210,6 +241,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("emptyLineAndCut", &TextTest::emptyLineAndCut));
     suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
     suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
+    suite->addTest(new CppUnit::TestCaller("fontTextureUpdatedOnceByRendering", &TextTest::fontTextureUpdatedOnceByRendering));
     suite->addTest(new CppUnit::TestCaller("fontByLanguage", &TextTest::fontByLanguage));
     suite->addTest(new CppUnit::TestCaller("singleLineHeight", &TextTest::singleLineHeight));
     suite->addTest(new CppUnit::TestCaller("multiLinesHeight", &TextTest::multiLinesHeight));

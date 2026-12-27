@@ -78,9 +78,9 @@ namespace urchin {
             void uploadData(VkImageLayout);
             std::size_t getImageSize() const;
             VkImageUsageFlags getImageUsage() const;
-            void transitionImageLayout(VkImage, VkImageLayout, VkImageLayout, uint32_t) const;
-            void copyBufferToImage(VkBuffer, VkImage) const;
-            void generateMipmaps(VkImage, VkFormat) const;
+            void transitionImageLayout(VkCommandBuffer, VkImage, VkImageLayout, VkImageLayout, uint32_t) const;
+            void copyBufferToImage(VkCommandBuffer, VkBuffer, VkImage) const;
+            void generateMipmaps(VkCommandBuffer, VkImage, VkFormat) const;
 
             bool isWritableTexture() const;
             void setLastTextureWriter(OffscreenRender*);

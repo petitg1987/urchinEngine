@@ -52,7 +52,7 @@ namespace urchin {
     }
 
     void Text::prepareWidgetRendering(float) {
-        if (getTexture() != font->getTexture()) { //font texture has been replaced by a bigger one because of new glyphs loaded by other texts
+        if (getTexture() != font->getTexture()) {
             changeTexture(font->getTexture());
             notifyObservers(this, TEX_COORDINATES_UPDATED);
         }
@@ -280,11 +280,6 @@ namespace urchin {
             height = (float)(font->getCapitalReferenceHeight() + ((cutTextLines.size() - 1) * font->getSpaceBetweenLines()));
         }
 
-        //new glyphs could have been loaded
-        if (getTexture() != font->getTexture()) {
-            changeTexture(font->getTexture());
-        }
-
         Widget::updateSize(Size(width, height, PIXEL));
     }
 
@@ -310,7 +305,6 @@ namespace urchin {
             {"useMipmap", "1"}
         };
         font = ResourceRetriever::instance().getResource<Font>(ttfFilename, fontParams);
-        changeTexture(font->getTexture());
     }
 
     void Text::refreshAlignment() {
