@@ -51,13 +51,11 @@ namespace urchin {
             void initializeLibrary();
             std::unique_ptr<FT_FaceRec_, FaceDeleter> loadFace(const std::string&) const;
             const FT_GlyphSlotRec_& renderGlyph(char32_t) const;
-            int computeFallbackShiftY() const;
             Glyph loadGlyph(char32_t) const;
             std::vector<std::array<unsigned char, 4>> buildTexels() const;
 
             static constexpr unsigned int INITIAL_ATLAS_SIZE = 128;
             static constexpr char32_t CAPITAL_REFERENCE_CHARACTER = U'H';
-            static constexpr char32_t FALLBACK_REFERENCE_CHARACTER = U'\u56FD'; //国: fills most of the height of the Chinese characters //TODO review
 
             std::string ttfFilename;
             std::string fallbackFilename;
@@ -70,7 +68,6 @@ namespace urchin {
             std::unique_ptr<FT_FaceRec_, FaceDeleter> fallbackFace;
             int capitalReferenceTop;
             unsigned int capitalReferenceHeight;
-            int fallbackShiftY; //vertical shift to center the characters of the fallback face on the letter 'H' of the main face
             unsigned int spaceBetweenLines;
             unsigned int maxCapitalHeight;
 

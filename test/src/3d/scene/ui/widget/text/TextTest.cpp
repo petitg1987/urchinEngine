@@ -172,18 +172,13 @@ void TextTest::fallbackFont() {
 }
 
 //TODO review next 4 tests
-void TextTest::fallbackFontVerticalCenter() {
-    auto uiRenderer = setupUiRenderer();
-    auto latinText = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "H");
-    uiRenderer->addWidget(latinText);
-    auto chineseText = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "国");
-    uiRenderer->addWidget(chineseText);
+void TextTest::fallbackFontBaseline() {
+    std::string fontsDirectory = FileSystem::instance().getResourcesDirectory() + "ui/fonts/";
+    Font font(fontsDirectory + "fallbackFont.otf" /* the only Latin letter is 'H' */, fontsDirectory + "font.ttf", 40, Vector3(1.0f, 1.0f, 1.0f), false);
 
-    std::vector<Point2<float>> vertexCoord;
-    chineseText->retrieveVertexCoordinates(vertexCoord);
-    float glyphCenterY = (vertexCoord[0].Y + vertexCoord[2].Y) / 2.0f; //top left and bottom right vertices
-    AssertHelper::assertFloatEquals(chineseText->getHeight(), latinText->getHeight());
-    AssertHelper::assertFloatEquals(glyphCenterY, chineseText->getHeight() / 2.0f, 0.51f); //glyph position is rounded to the pixel
+    const Glyph& mainGlyph = font.getOrLoadGlyph(U'H');
+    const Glyph& fallbackGlyph = font.getOrLoadGlyph(U'E');
+    AssertHelper::assertIntEquals((int)fallbackGlyph.bitmapHeight - fallbackGlyph.shiftY, (int)mainGlyph.bitmapHeight - mainGlyph.shiftY); //same bottom
 }
 
 void TextTest::mainFontWithCjkCharacters() {
@@ -212,15 +207,13 @@ void TextTest::singleLineHeight() {
 
 void TextTest::multiLinesHeight() {
     auto uiRenderer = setupUiRenderer();
-    for (const std::string line : {"H", "国"}) {
-        auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", line + "\n" + line);
-        uiRenderer->addWidget(text);
+    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "H\nH");
+    uiRenderer->addWidget(text);
 
-        std::vector<Point2<float>> vertexCoord;
-        text->retrieveVertexCoordinates(vertexCoord);
-        float glyphsCenterY = (vertexCoord[0].Y + vertexCoord[8].Y) / 2.0f; //top of the first line and bottom of the second line
-        AssertHelper::assertFloatEquals(glyphsCenterY, text->getHeight() / 2.0f, 0.51f); //glyph position is rounded to the pixel
-    }
+    std::vector<Point2<float>> vertexCoord;
+    text->retrieveVertexCoordinates(vertexCoord);
+    AssertHelper::assertFloatEquals(vertexCoord[0].Y, 0.0f); //top of the first line
+    AssertHelper::assertFloatEquals(vertexCoord[8].Y, text->getHeight()); //bottom of the second line
 }
 
 CppUnit::Test* TextTest::suite() {
@@ -233,7 +226,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
     suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
     suite->addTest(new CppUnit::TestCaller("fallbackFont", &TextTest::fallbackFont));
-    suite->addTest(new CppUnit::TestCaller("fallbackFontVerticalCenter", &TextTest::fallbackFontVerticalCenter));
+    suite->addTest(new CppUnit::TestCaller("fallbackFontBaseline", &TextTest::fallbackFontBaseline));
     suite->addTest(new CppUnit::TestCaller("mainFontWithCjkCharacters", &TextTest::mainFontWithCjkCharacters));
     suite->addTest(new CppUnit::TestCaller("singleLineHeight", &TextTest::singleLineHeight));
     suite->addTest(new CppUnit::TestCaller("multiLinesHeight", &TextTest::multiLinesHeight));

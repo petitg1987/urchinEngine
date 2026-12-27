@@ -17,7 +17,6 @@ namespace urchin {
             useMipmap(useMipmap),
             capitalReferenceTop(0),
             capitalReferenceHeight(0),
-            fallbackShiftY(0),
             spaceBetweenLines(0),
             maxCapitalHeight(0),
             glyphAtlas(INITIAL_ATLAS_SIZE, std::clamp(fontSize / 8u, 2u, 8u)),
@@ -32,7 +31,6 @@ namespace urchin {
         const FT_GlyphSlotRec_& capitalGlyphSlot = renderGlyph(CAPITAL_REFERENCE_CHARACTER);
         capitalReferenceTop = capitalGlyphSlot.bitmap_top;
         capitalReferenceHeight = capitalGlyphSlot.bitmap.rows;
-        fallbackShiftY = computeFallbackShiftY();
 
         //preload the most common characters to avoid many updates of the texture
         for (char32_t character = U' ' /* ASCII 20 */; character <= U'~' /* ASCII 126 */; ++character) {
@@ -95,18 +93,6 @@ namespace urchin {
         return *characterFace->glyph;
     }
 
-    int Font::computeFallbackShiftY() const {
-        if (!fallbackFace || FT_Get_Char_Index(fallbackFace.get(), FALLBACK_REFERENCE_CHARACTER) == 0) {
-            return 0;
-        }
-        const FT_GlyphSlotRec_& glyphSlot = renderGlyph(FALLBACK_REFERENCE_CHARACTER);
-        if (glyphSlot.face != fallbackFace.get()) {
-            return 0; //the main face has its own Chinese characters
-        }
-        float referenceCenterY = (float)(capitalReferenceTop - glyphSlot.bitmap_top) + (float)glyphSlot.bitmap.rows / 2.0f;
-        return MathFunction::roundToInt(referenceCenterY - (float)capitalReferenceHeight / 2.0f);
-    }
-
     Glyph Font::loadGlyph(char32_t unicodeCharacter) const {
         const FT_GlyphSlotRec_& glyphSlot = renderGlyph(unicodeCharacter);
 
@@ -115,11 +101,8 @@ namespace urchin {
         glyph.bitmapWidth = bitmap.width;
         glyph.bitmapHeight = bitmap.rows;
         glyph.shiftX = glyphSlot.bitmap_left;
-        glyph.shiftY = glyphSlot.bitmap_top - capitalReferenceTop;
+        glyph.shiftY = glyphSlot.bitmap_top - capitalReferenceTop; //both tops are relative to the baseline, which is shared by the main and fallback faces
         glyph.letterWidth = (int)(glyphSlot.advance.x >> 6);
-        if (fallbackFace && glyphSlot.face == fallbackFace.get()) {
-            glyph.shiftY += fallbackShiftY;
-        }
 
         if (glyph.bitmapWidth > 0 && glyph.bitmapHeight > 0) {
             assert(bitmap.pitch >= 0);
