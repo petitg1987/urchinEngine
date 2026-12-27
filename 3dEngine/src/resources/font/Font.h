@@ -28,7 +28,7 @@ namespace urchin {
 
     class Font final : public Resource {
         public:
-            Font(std::string, std::string, unsigned int, const Vector3<float>&, bool);
+            Font(std::string, unsigned int, const Vector3<float>&, bool);
             ~Font() override = default;
 
             unsigned int getFontSize() const;
@@ -58,14 +58,12 @@ namespace urchin {
             static constexpr char32_t CAPITAL_REFERENCE_CHARACTER = U'H';
 
             std::string ttfFilename;
-            std::string fallbackFilename;
             unsigned int fontSize;
             Vector3<float> fontColor;
             bool useMipmap;
 
             std::unique_ptr<FT_LibraryRec_, LibraryDeleter> library;
             std::unique_ptr<FT_FaceRec_, FaceDeleter> face;
-            std::unique_ptr<FT_FaceRec_, FaceDeleter> fallbackFace;
             int capitalReferenceTop;
             unsigned int capitalReferenceHeight;
             unsigned int spaceBetweenLines;

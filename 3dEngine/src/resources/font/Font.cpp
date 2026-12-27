@@ -9,9 +9,8 @@
 
 namespace urchin {
 
-    Font::Font(std::string ttfFilename, std::string fallbackFilename, unsigned int fontSize, const Vector3<float>& fontColor, bool useMipmap) :
+    Font::Font(std::string ttfFilename, unsigned int fontSize, const Vector3<float>& fontColor, bool useMipmap) :
             ttfFilename(std::move(ttfFilename)),
-            fallbackFilename(std::move(fallbackFilename)),
             fontSize(fontSize),
             fontColor(fontColor),
             useMipmap(useMipmap),
@@ -22,9 +21,6 @@ namespace urchin {
             isTextureOutdated(true) {
         initializeLibrary();
         face = loadFace(this->ttfFilename);
-        if (!this->fallbackFilename.empty()) {
-            fallbackFace = loadFace(this->fallbackFilename);
-        }
 
         spaceBetweenLines = MathFunction::roundToUInt((float)face->size->metrics.height / 64.0f);
         const FT_GlyphSlotRec_& capitalGlyphSlot = renderGlyph(CAPITAL_REFERENCE_CHARACTER);
@@ -68,24 +64,14 @@ namespace urchin {
     }
 
     const FT_GlyphSlotRec_& Font::renderGlyph(char32_t unicodeCharacter) const {
-        FT_Face characterFace = face.get();
         FT_UInt glyphIndex = FT_Get_Char_Index(face.get(), unicodeCharacter);
-        if (glyphIndex == 0 && fallbackFace) {
-            FT_UInt fallbackGlyphIndex = FT_Get_Char_Index(fallbackFace.get(), unicodeCharacter);
-            if (fallbackGlyphIndex != 0) {
-                characterFace = fallbackFace.get();
-                glyphIndex = fallbackGlyphIndex;
-            }
+        if (FT_Load_Glyph(face.get(), glyphIndex, FT_LOAD_DEFAULT)) {
+            throw std::runtime_error("Error with the loading of the glyph " + std::to_string(unicodeCharacter) + ", filename: " + ttfFilename + ".");
         }
-
-        const std::string& filename = characterFace == face.get() ? ttfFilename : fallbackFilename;
-        if (FT_Load_Glyph(characterFace, glyphIndex, FT_LOAD_DEFAULT)) {
-            throw std::runtime_error("Error with the loading of the glyph " + std::to_string(unicodeCharacter) + ", filename: " + filename + ".");
+        if (FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL)) {
+            throw std::runtime_error("Error of render with the glyph " + std::to_string(unicodeCharacter) + ", filename: " + ttfFilename + ".");
         }
-        if (FT_Render_Glyph(characterFace->glyph, FT_RENDER_MODE_NORMAL)) {
-            throw std::runtime_error("Error of render with the glyph " + std::to_string(unicodeCharacter) + ", filename: " + filename + ".");
-        }
-        return *characterFace->glyph;
+        return *face->glyph;
     }
 
     Glyph Font::loadGlyph(char32_t unicodeCharacter) const {
@@ -96,7 +82,7 @@ namespace urchin {
         glyph.bitmapWidth = bitmap.width;
         glyph.bitmapHeight = bitmap.rows;
         glyph.shiftX = glyphSlot.bitmap_left;
-        glyph.shiftY = glyphSlot.bitmap_top - capitalReferenceTop; //both tops are relative to the baseline, which is shared by the main and fallback faces
+        glyph.shiftY = glyphSlot.bitmap_top - capitalReferenceTop;
         glyph.letterWidth = (int)(glyphSlot.advance.x >> 6);
 
         if (glyph.bitmapWidth > 0 && glyph.bitmapHeight > 0) {

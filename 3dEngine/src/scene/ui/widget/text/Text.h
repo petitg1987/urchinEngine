@@ -78,6 +78,7 @@ namespace urchin {
             //data
             std::vector<TextLine> cutTextLines;
             std::shared_ptr<Font> font;
+            std::string fontLanguage;
             TextAlignment alignment;
     };
 

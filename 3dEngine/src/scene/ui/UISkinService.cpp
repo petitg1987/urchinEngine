@@ -86,6 +86,17 @@ namespace urchin {
         throw std::runtime_error("Unknown length type: " + lengthTypeString);
     }
 
+    const std::string& UISkinService::loadFontFilename(const UdaChunk* textChunk, const std::string& language) const {
+        const std::string& fontName = getSkinReader().getFirstChunk(true, "font", UdaAttribute(), textChunk)->getStringValue();
+        auto fontChunk = getSkinReader().getFirstChunk(true, "font", UdaAttribute("name", fontName));
+
+        auto fileChunk = getSkinReader().getFirstChunk(false, "file", UdaAttribute("language", language), fontChunk);
+        if (!fileChunk) {
+            fileChunk = getSkinReader().getFirstChunk(true, "file", UdaAttribute("language", ""), fontChunk);
+        }
+        return fileChunk->getStringValue();
+    }
+
     const UdaParser& UISkinService::getSkinReader() const {
         if (!skinReader) {
             throw std::runtime_error("UI skin is not initialized");

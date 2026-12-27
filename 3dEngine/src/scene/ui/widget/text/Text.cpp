@@ -31,22 +31,14 @@ namespace urchin {
 
     Text::~Text() {
         if (isInitialized()) { //two cases of not initialized: the text has not been added to an UIRenderer or the UIRenderer has been removed before the text
-            if (inputText.hasTranslatableText()) {
-                getI18nService().remove(this);
-            }
+            getI18nService().remove(this);
         }
     }
 
     void Text::createOrUpdateWidget() {
         refreshFont();
         refreshAlignment();
-
-        if (inputText.hasTranslatableText()) {
-            getI18nService().add(this);
-        } else {
-            baseText = inputText.translate(std::nullopt);
-            refreshTextAndWidgetSize();
-        }
+        getI18nService().add(this); //required for all texts, even the not translatable ones: the font depends on the language
     }
 
     bool Text::requireRenderer() const {
@@ -55,9 +47,7 @@ namespace urchin {
 
     void Text::uninitialize() {
         assert(isInitialized());
-        if (inputText.hasTranslatableText()) {
-            getI18nService().remove(this);
-        }
+        getI18nService().remove(this);
         Widget::uninitialize();
     }
 
@@ -109,18 +99,8 @@ namespace urchin {
     }
 
     void Text::updateText(ParameterizedText parameterizedText) {
-        if (inputText.hasTranslatableText()) {
-            getI18nService().remove(this);
-        }
-
         inputText = std::move(parameterizedText);
-
-        if (!inputText.hasTranslatableText()) {
-            baseText = inputText.translate(std::nullopt);
-            refreshTextAndWidgetSize();
-        } else {
-            getI18nService().add(this);
-        }
+        refreshTranslation(getI18nService().getLanguageTranslator());
     }
 
     const ParameterizedText& Text::getInputText() const {
@@ -198,6 +178,9 @@ namespace urchin {
     }
 
     void Text::refreshTranslation(const LanguageTranslator& languageTranslator) {
+        if (fontLanguage != getI18nService().getLanguage()) {
+            refreshFont();
+        }
         baseText = inputText.translate(std::make_optional(languageTranslator));
         refreshTextAndWidgetSize();
     }
@@ -316,7 +299,8 @@ namespace urchin {
 
     void Text::refreshFont() {
         auto textChunk = UISkinService::instance().getSkinReader().getFirstChunk(true, "text", UdaAttribute("skin", skinName));
-        std::string ttfFilename = UISkinService::instance().getSkinReader().getFirstChunk(true, "font", UdaAttribute(), textChunk)->getStringValue();
+        fontLanguage = getI18nService().getLanguage();
+        std::string ttfFilename = UISkinService::instance().loadFontFilename(textChunk, fontLanguage);
         std::string fontColor = UISkinService::instance().getSkinReader().getFirstChunk(true, "color", UdaAttribute(), textChunk)->getStringValue();
         unsigned int fontHeight = retrieveFontHeight(textChunk);
 

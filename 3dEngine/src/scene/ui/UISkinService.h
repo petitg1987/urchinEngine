@@ -22,6 +22,7 @@ namespace urchin {
 
             std::shared_ptr<Texture> createWidgetTexture(unsigned int, unsigned int, const UdaChunk*, Outline* widgetOutline = nullptr) const;
             Length loadLength(const UdaChunk*, std::string_view) const;
+            const std::string& loadFontFilename(const UdaChunk*, const std::string&) const;
 
             const UdaParser& getSkinReader() const;
 
