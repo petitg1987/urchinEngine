@@ -18,6 +18,8 @@ class TextCutterTest final : public CppUnit::TestFixture {
         void chineseCutOnSpace();
         void chineseWithLatinWord();
         void koreanWords();
+        void japaneseSmallKanaNotAtLineStart();
+        void japaneseLongVowelNotAtLineStart();
         void punctuationNotAtLineStart();
         void punctuationNotAtLineEnd();
         void consecutivePunctuations();

@@ -83,6 +83,9 @@ namespace urchin {
                 U"!%),.:;?]}" //ASCII
                 U"\u00B7\u2019\u201D\u2014\u2026" //· ’ ” — …
                 U"\u3000\u3001\u3002\u3005\u3009\u300B\u300D\u300F\u3011\u3015\u3017" //ideographic space 、 。 々 〉 》 」 』 】 〕 〗
+                U"\u3041\u3043\u3045\u3047\u3049\u3063\u3083\u3085\u3087\u308E\u3095\u3096" //small Hiragana: ぁ ぃ ぅ ぇ ぉ っ ゃ ゅ ょ ゎ ゕ ゖ
+                U"\u30A1\u30A3\u30A5\u30A7\u30A9\u30C3\u30E3\u30E5\u30E7\u30EE\u30F5\u30F6" //small Katakana: ァ ィ ゥ ェ ォ ッ ャ ュ ョ ヮ ヵ ヶ
+                U"\u301C\u309D\u309E\u30FB\u30FC\u30FD\u30FE" //Japanese marks: 〜 ゝ ゞ ・ ー ヽ ヾ
                 U"\uFF01\uFF05\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF5D\uFF5E"; //！ ％ ） ， ． ： ； ？ ］ ｝ ～
         return FORBIDDEN_LETTERS.contains(letter);
     }

@@ -37,6 +37,15 @@ void TextCutterTest::koreanWords() {
     assertCutText("방을 확인", 40, {"방을", "확인"}, TextCutType::WORD);
 }
 
+void TextCutterTest::japaneseSmallKanaNotAtLineStart() {
+    assertCutText("報告チャレ", 30, {"報告", "チャレ"}, TextCutType::MIDDLE_WORD);
+    assertCutText("物が変わった", 40, {"物が変", "わった"}, TextCutType::MIDDLE_WORD);
+}
+
+void TextCutterTest::japaneseLongVowelNotAtLineStart() {
+    assertCutText("探すルール", 30, {"探す", "ルール"}, TextCutType::MIDDLE_WORD);
+}
+
 void TextCutterTest::punctuationNotAtLineStart() {
     assertCutText("观察房，间找", 30, {"观察", "房，间", "找"}, TextCutType::MIDDLE_WORD);
 }
@@ -85,6 +94,8 @@ CppUnit::Test* TextCutterTest::suite() {
     suite->addTest(new CppUnit::TestCaller("chineseCutOnSpace", &TextCutterTest::chineseCutOnSpace));
     suite->addTest(new CppUnit::TestCaller("chineseWithLatinWord", &TextCutterTest::chineseWithLatinWord));
     suite->addTest(new CppUnit::TestCaller("koreanWords", &TextCutterTest::koreanWords));
+    suite->addTest(new CppUnit::TestCaller("japaneseSmallKanaNotAtLineStart", &TextCutterTest::japaneseSmallKanaNotAtLineStart));
+    suite->addTest(new CppUnit::TestCaller("japaneseLongVowelNotAtLineStart", &TextCutterTest::japaneseLongVowelNotAtLineStart));
     suite->addTest(new CppUnit::TestCaller("punctuationNotAtLineStart", &TextCutterTest::punctuationNotAtLineStart));
     suite->addTest(new CppUnit::TestCaller("punctuationNotAtLineEnd", &TextCutterTest::punctuationNotAtLineEnd));
     suite->addTest(new CppUnit::TestCaller("consecutivePunctuations", &TextCutterTest::consecutivePunctuations));
