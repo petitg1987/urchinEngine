@@ -13,6 +13,8 @@ class TextareaTest final : public CppUnit::TestFixture {
         void textCopyPaste();
         void leftArrowWithSelection();
         void gamepadVerticalNavigation();
+        void lettersNotCutByContainer();
+        void selectionCoversLines();
 
     private:
         std::unique_ptr<urchin::UIRenderer> setupUiRenderer();

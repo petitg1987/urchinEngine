@@ -37,8 +37,8 @@ namespace urchin {
             const Glyph& getOrLoadGlyph(char32_t) const;
             const std::shared_ptr<Texture>& getTexture() const;
             unsigned int getSpaceBetweenLines() const;
-            unsigned int getMaxCapitalHeight() const;
             unsigned int getCapitalReferenceHeight() const;
+            unsigned int getLineMargin() const;
 
         private:
             struct LibraryDeleter {
@@ -69,7 +69,6 @@ namespace urchin {
             int capitalReferenceTop;
             unsigned int capitalReferenceHeight;
             unsigned int spaceBetweenLines;
-            unsigned int maxCapitalHeight;
 
             //cache filled on demand
             mutable std::unordered_map<char32_t, Glyph> glyphs;

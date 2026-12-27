@@ -95,6 +95,52 @@ void TextareaTest::gamepadVerticalNavigation() {
     AssertHelper::assertTrue(uiRenderer->onKeyPress(InputKey::GAMEPAD_DPAD_DOWN)); //cursor still on second line: event propagated
 }
 
+void TextareaTest::lettersNotCutByContainer() {
+    auto uiRenderer = setupUiRenderer();
+    auto textarea = Textarea::create(nullptr, Position(0.0f, 0.0f, PIXEL), Size(500.0f, 60.0f, PIXEL), "test");
+    uiRenderer->addWidget(textarea);
+    const Text& text = textarea->getTextWidget();
+    const Container& container = *text.getParentContainer();
+    int containerTopY = container.getGlobalPositionY();
+    int containerBottomY = containerTopY + (int)container.getHeight();
+
+    textarea->updateText("É"); //accent is above the text widget
+    const Glyph& accentedGlyph = text.getFont().getOrLoadGlyph(U'É');
+    AssertHelper::assertTrue(accentedGlyph.shiftY > 0);
+    AssertHelper::assertTrue(text.getGlobalPositionY() - accentedGlyph.shiftY >= containerTopY);
+
+    textarea->updateText("a\nb\nc\nd\ne\ng"); //scrolled to the last line, bottom of 'g' is below the text widget
+    AssertHelper::assertTrue(container.getScrollShiftY() < 0);
+    const Glyph& lastGlyph = text.getFont().getOrLoadGlyph(U'g');
+    int belowTextHeight = (int)lastGlyph.bitmapHeight - lastGlyph.shiftY - (int)text.getFont().getCapitalReferenceHeight();
+    AssertHelper::assertTrue(belowTextHeight > 0);
+    AssertHelper::assertTrue(text.getGlobalPositionY() + (int)text.getHeight() + belowTextHeight <= containerBottomY);
+}
+
+void TextareaTest::selectionCoversLines() {
+    auto uiRenderer = setupUiRenderer();
+    auto textarea = Textarea::create(nullptr, Position(0.0f, 0.0f, PIXEL), Size(500.0f, 100.0f, PIXEL), "test");
+    uiRenderer->addWidget(textarea);
+    textarea->updateText("ab\ncd");
+    uiRenderer->onMouseMove(1.0, 1.0, 0.0, 0.0); //move mouse over textarea
+    uiRenderer->onKeyPress(InputKey::LMB); //activate textarea
+    uiRenderer->onKeyPress(InputKey::CTRL_LEFT);
+    uiRenderer->onKeyPress(InputKey::A); //select all
+    uiRenderer->onKeyRelease(InputKey::CTRL_LEFT);
+
+    const Text& text = textarea->getTextWidget();
+    const std::vector<std::shared_ptr<Widget>>& containerChildren = text.getParentContainer()->getChildren();
+    const Widget& firstLineSelection = *containerChildren[containerChildren.size() - 2];
+    const Widget& secondLineSelection = *containerChildren[containerChildren.size() - 1];
+
+    int spaceAboveText = text.getGlobalPositionY() - firstLineSelection.getGlobalPositionY();
+    int spaceBelowText = (secondLineSelection.getGlobalPositionY() + (int)secondLineSelection.getHeight()) - (text.getGlobalPositionY() + (int)text.getHeight());
+    AssertHelper::assertTrue(spaceAboveText > 0);
+    AssertHelper::assertIntEquals(spaceAboveText, spaceBelowText); //selection is centered on the text
+    int spaceBetweenSelections = secondLineSelection.getGlobalPositionY() - (firstLineSelection.getGlobalPositionY() + (int)firstLineSelection.getHeight());
+    AssertHelper::assertTrue(spaceBetweenSelections == 0 || spaceBetweenSelections == 1 /* rounding */);
+}
+
 std::unique_ptr<UIRenderer> TextareaTest::setupUiRenderer() {
     renderTarget = std::make_unique<OffscreenRender>("test", true, RenderTarget::NO_DEPTH_ATTACHMENT);
     renderTarget->setOutputSize(1920, 1080, 1, false);
@@ -111,6 +157,8 @@ CppUnit::Test* TextareaTest::suite() {
     suite->addTest(new CppUnit::TestCaller("textCopyPaste", &TextareaTest::textCopyPaste));
     suite->addTest(new CppUnit::TestCaller("leftArrowWithSelection", &TextareaTest::leftArrowWithSelection));
     suite->addTest(new CppUnit::TestCaller("gamepadVerticalNavigation", &TextareaTest::gamepadVerticalNavigation));
+    suite->addTest(new CppUnit::TestCaller("lettersNotCutByContainer", &TextareaTest::lettersNotCutByContainer));
+    suite->addTest(new CppUnit::TestCaller("selectionCoversLines", &TextareaTest::selectionCoversLines));
 
     return suite;
 }

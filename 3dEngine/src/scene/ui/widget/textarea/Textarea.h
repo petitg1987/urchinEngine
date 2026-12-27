@@ -64,6 +64,7 @@ namespace urchin {
             std::shared_ptr<Container> textContainer;
             float scrollbarWidthInPixel;
             std::shared_ptr<Text> text;
+            std::shared_ptr<Container> textZone; //invisible widget covering the text and its line margins: define the height to scroll
             std::vector<char32_t> originalText; //original text of the textarea
             std::shared_ptr<StaticBitmap> cursor;
             std::size_t cursorIndex; //index of the cursor in 'originalText'

@@ -94,11 +94,13 @@ namespace urchin {
         text = Text::create(textContainer.get(), Position(0.0f, 0.0f, PIXEL), textSkinChunk->getStringValue(), "");
         float maxWidthText = getWidth() - (float)(getPadding().leftPixel + getPadding().rightPixel) - scrollbarWidthInPixel;
         text->setMaxWidth(maxWidthText, PIXEL);
+        text->updatePosition(Position(0.0f, (float)text->getFont().getLineMargin(), PIXEL)); //without margin, the accents of the first line would be cut by the container
+        textZone = Container::create(textContainer.get(), Position(0.0f, 0.0f, PIXEL), Size(1.0f, 1.0f, PIXEL));
 
         Vector3<float> fontColor = text->getFont().getFontColor();
         std::vector<unsigned char> cursorColor = {static_cast<unsigned char>(fontColor.X * 255), static_cast<unsigned char>(fontColor.Y * 255), static_cast<unsigned char>(fontColor.Z * 255), 255};
         texCursorAlbedo = Texture::build("cursor albedo", 1, 1, TextureFormat::RGBA_8_UINT_NORM, cursorColor.data(), TransparencyData::buildOpaque(), TextureDataType::INT_8);
-        Size cursorSize(TextFieldConst::CURSOR_WIDTH_PIXEL, (float)text->getFont().getMaxCapitalHeight() + ((float)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL * 2.0f), PIXEL);
+        Size cursorSize(TextFieldConst::CURSOR_WIDTH_PIXEL, (float)(text->getFont().getCapitalReferenceHeight() + text->getFont().getLineMargin() * 2), PIXEL);
         cursor = StaticBitmap::create(textContainer.get(), Position(0.0f, 0.0f, PIXEL), cursorSize, texCursorAlbedo);
         cursor->setIsVisible(false);
 
@@ -345,6 +347,7 @@ namespace urchin {
 
     void Textarea::refreshText(bool textUpdated) {
         text->updateText(StringUtil::readUtf8String(originalText));
+        textZone->updateSize(Size(1.0f, text->getHeight() + 2.0f * (float)text->getFont().getLineMargin(), PIXEL));
         textContainer->notifyChildrenUpdated(); //ugly
 
         if (textUpdated) {
@@ -384,18 +387,19 @@ namespace urchin {
         adjustScrollToCursor();
         cursorBlink = 0.0f;
 
-        cursor->updatePosition(Position((float)cursorPosition.X, (float)cursorPosition.Y - (float)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL, PIXEL));
+        cursor->updatePosition(Position((float)cursorPosition.X, (float)cursorPosition.Y, PIXEL));
         textContainer->notifyChildrenUpdated(); //ugly
     }
 
     void Textarea::adjustScrollToCursor() const {
-        float cursorPosY = (float)cursorPosition.Y + (float)textContainer->getScrollShiftY();
+        float linePosY = (float)cursorPosition.Y + (float)textContainer->getScrollShiftY(); //top of the line, including its margin
+        float lineHeight = cursor->getHeight();
 
         float deltaScrollShiftPixel = 0.0f;
-        if (cursorPosY < textContainer->getPositionY()) {
-            deltaScrollShiftPixel = textContainer->getPositionY() - cursorPosY;
-        } else if (cursorPosY + cursor->getHeight() > (textContainer->getPositionY() + textContainer->getHeight())) {
-            deltaScrollShiftPixel = (textContainer->getPositionY() + textContainer->getHeight()) - (cursorPosY + cursor->getHeight());
+        if (linePosY < textContainer->getPositionY()) {
+            deltaScrollShiftPixel = textContainer->getPositionY() - linePosY;
+        } else if (linePosY + lineHeight > (textContainer->getPositionY() + textContainer->getHeight())) {
+            deltaScrollShiftPixel = (textContainer->getPositionY() + textContainer->getHeight()) - (linePosY + lineHeight);
         }
 
         int scrollShiftPixel = textContainer->getScrollShiftY() + MathFunction::roundToInt(deltaScrollShiftPixel);
@@ -461,11 +465,11 @@ namespace urchin {
             std::size_t endOfCurrentLineIndex = text->baseTextIndexToEndOfLineIndex(currentSelectionIndex);
             endOfCurrentLineIndex = std::min(endOfCurrentLineIndex, displaySelectionEndIndex);
 
-            Point2<int> displaySelectionStartPos = computeCursorPosition(currentSelectionIndex, WordCutIndexPositioning::BEGIN_OF_NEXT_LINE) + Point2(0, -(int)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL);
-            Point2<int> displaySelectionEndPos = computeCursorPosition(endOfCurrentLineIndex, WordCutIndexPositioning::END_OF_LINE) + Point2(0, (int)text->getFont().getMaxCapitalHeight() + (int)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL * 2);
+            Point2<int> displaySelectionStartPos = computeCursorPosition(currentSelectionIndex, WordCutIndexPositioning::BEGIN_OF_NEXT_LINE);
+            Point2<int> displaySelectionEndPos = computeCursorPosition(endOfCurrentLineIndex, WordCutIndexPositioning::END_OF_LINE);
 
             Position selectionPosition((float) displaySelectionStartPos.X, (float) displaySelectionStartPos.Y, PIXEL);
-            Size selectionSize((float) (displaySelectionEndPos.X - displaySelectionStartPos.X), (float) (displaySelectionEndPos.Y - displaySelectionStartPos.Y), PIXEL);
+            Size selectionSize((float) (displaySelectionEndPos.X - displaySelectionStartPos.X), cursor->getHeight(), PIXEL);
             std::shared_ptr<StaticBitmap> selectionImg = StaticBitmap::create(textContainer.get(), selectionPosition, selectionSize, selectionTexture);
             selectionImages.push_back(std::move(selectionImg));
 

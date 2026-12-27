@@ -54,7 +54,7 @@ namespace urchin {
         Vector3<float> fontColor = text->getFont().getFontColor();
         std::vector<unsigned char> cursorColor = {static_cast<unsigned char>(fontColor.X * 255), static_cast<unsigned char>(fontColor.Y * 255), static_cast<unsigned char>(fontColor.Z * 255), 255};
         texCursorAlbedo = Texture::build("cursor albedo", 1, 1, TextureFormat::RGBA_8_UINT_NORM, cursorColor.data(), TransparencyData::buildOpaque(), TextureDataType::INT_8);
-        Size cursorSize(TextFieldConst::CURSOR_WIDTH_PIXEL, (float)text->getFont().getMaxCapitalHeight() + ((float)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL * 2.0f), PIXEL);
+        Size cursorSize(TextFieldConst::CURSOR_WIDTH_PIXEL, (float)(text->getFont().getCapitalReferenceHeight() + text->getFont().getLineMargin() * 2), PIXEL);
         cursor = StaticBitmap::create(this, Position(0.0f, 0.0f, PIXEL), cursorSize, texCursorAlbedo);
         cursor->setIsVisible(false);
 
@@ -365,7 +365,7 @@ namespace urchin {
         cursorPosition = computeCursorPosition(cursorIdx);
         cursorBlink = 0.0f;
 
-        cursor->updatePosition(Position((float)cursorPosition.X, (float)cursorPosition.Y, PIXEL, PARENT_LEFT_CENTERY, LEFT_CENTERY));
+        cursor->updatePosition(Position((float)cursorPosition.X, (float)cursorPosition.Y, PIXEL, PARENT_CONTENT_LEFT_CENTERY, LEFT_CENTERY));
     }
 
     std::size_t TextBox::computeCursorIndex(int approximatePositionX, int) const {
@@ -403,12 +403,12 @@ namespace urchin {
         std::size_t displaySelectionStartIndex = std::min(selectionStartIndex, cursorIndex);
         std::size_t displaySelectionEndIndex = std::max(selectionStartIndex, cursorIndex);
 
-        Point2<int> displaySelectionStartPos = computeCursorPosition(displaySelectionStartIndex) + Point2(0, -(int)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL);
-        Point2<int> displaySelectionEndPos = computeCursorPosition(displaySelectionEndIndex) + Point2(0, (int)text->getFont().getMaxCapitalHeight() + (int)TextFieldConst::CURSOR_HEIGHT_MARGIN_PIXEL * 2);
+        Point2<int> displaySelectionStartPos = computeCursorPosition(displaySelectionStartIndex);
+        Point2<int> displaySelectionEndPos = computeCursorPosition(displaySelectionEndIndex);
 
-        selectionImage->updatePosition(Position((float)displaySelectionStartPos.X, (float)displaySelectionStartPos.Y, PIXEL, PARENT_LEFT_CENTERY, LEFT_CENTERY));
+        selectionImage->updatePosition(Position((float)displaySelectionStartPos.X, (float)displaySelectionStartPos.Y, PIXEL, PARENT_CONTENT_LEFT_CENTERY, LEFT_CENTERY));
         float sizeX = std::min((float)(displaySelectionEndPos.X - displaySelectionStartPos.X), (float)maxWidthText - (float)displaySelectionStartPos.X);
-        selectionImage->updateSize(Size(sizeX, (float)(displaySelectionEndPos.Y - displaySelectionStartPos.Y), PIXEL));
+        selectionImage->updateSize(Size(sizeX, cursor->getHeight(), PIXEL));
     }
 
     void TextBox::deleteSelectedText() {

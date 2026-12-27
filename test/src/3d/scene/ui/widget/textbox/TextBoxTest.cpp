@@ -51,6 +51,27 @@ void TextBoxTest::textSelection() {
     AssertHelper::assertStringEquals(textBox->getTextWidget().getBaseText(), "");
 }
 
+void TextBoxTest::cursorAndSelectionAlignedOnText() {
+    auto uiRenderer = setupUiRenderer();
+    auto textBox = TextBox::create(nullptr, Position(0.0f, 0.0f, PIXEL), Size(100.0f, 20.0f, PIXEL), "test");
+    uiRenderer->addWidget(textBox);
+    textBox->updateText("abc"); //cursor index at 3
+    const Text& text = textBox->getTextWidget();
+    const Widget& cursor = *textBox->getChildren()[1];
+    const Widget& selection = *textBox->getChildren()[2];
+
+    AssertHelper::assertTrue(text.getGlobalPositionX() > textBox->getGlobalPositionX()); //text is shifted by the text box padding
+    AssertHelper::assertIntEquals(cursor.getGlobalPositionX(), text.getGlobalPositionX() + (int)text.getWidth());
+
+    textBox->updateGameControllerFocus(true);
+    uiRenderer->onKeyPress(InputKey::CTRL_LEFT);
+    uiRenderer->onKeyPress(InputKey::A); //select all
+    uiRenderer->onKeyRelease(InputKey::CTRL_LEFT);
+    AssertHelper::assertTrue(selection.isVisible());
+    AssertHelper::assertIntEquals(selection.getGlobalPositionX(), text.getGlobalPositionX());
+    AssertHelper::assertFloatEquals(selection.getWidth(), text.getWidth());
+}
+
 void TextBoxTest::gamepadLeftAfterTextUpdate() {
     auto uiRenderer = setupUiRenderer();
     auto textBox = TextBox::create(nullptr, Position(0.0f, 0.0f, PIXEL), Size(100.0f, 20.0f, PIXEL), "test");
@@ -101,6 +122,7 @@ CppUnit::Test* TextBoxTest::suite() {
 
     suite->addTest(new CppUnit::TestCaller("textShift", &TextBoxTest::textShift));
     suite->addTest(new CppUnit::TestCaller("textSelection", &TextBoxTest::textSelection));
+    suite->addTest(new CppUnit::TestCaller("cursorAndSelectionAlignedOnText", &TextBoxTest::cursorAndSelectionAlignedOnText));
     suite->addTest(new CppUnit::TestCaller("gamepadLeftAfterTextUpdate", &TextBoxTest::gamepadLeftAfterTextUpdate));
     suite->addTest(new CppUnit::TestCaller("virtualKeyboardFocusSwitch", &TextBoxTest::virtualKeyboardFocusSwitch));
 

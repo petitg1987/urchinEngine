@@ -18,7 +18,6 @@ namespace urchin {
             capitalReferenceTop(0),
             capitalReferenceHeight(0),
             spaceBetweenLines(0),
-            maxCapitalHeight(0),
             glyphAtlas(INITIAL_ATLAS_SIZE, std::clamp(fontSize / 8u, 2u, 8u)),
             isTextureOutdated(true) {
         initializeLibrary();
@@ -35,10 +34,6 @@ namespace urchin {
         //preload the most common characters to avoid many updates of the texture
         for (char32_t character = U' ' /* ASCII 20 */; character <= U'~' /* ASCII 126 */; ++character) {
             getOrLoadGlyph(character);
-        }
-
-        for (char32_t character = U'A'; character <= U'Z'; ++character) {
-            maxCapitalHeight = std::max(maxCapitalHeight, getOrLoadGlyph(character).bitmapHeight);
         }
     }
 
@@ -181,17 +176,17 @@ namespace urchin {
     }
 
     /**
-     * @return Height of the highest capital letter (e.g. 'Q')
-     */
-    unsigned int Font::getMaxCapitalHeight() const {
-        return maxCapitalHeight;
-    }
-
-    /**
      * @return Height of the letter 'H'
      */
     unsigned int Font::getCapitalReferenceHeight() const {
         return capitalReferenceHeight;
+    }
+
+    /**
+     * @return Margin above and below the letter 'H' to cover characters like 'Ç' and 'É'
+     */
+    unsigned int Font::getLineMargin() const {
+        return spaceBetweenLines > capitalReferenceHeight ? (spaceBetweenLines - capitalReferenceHeight) / 2 : 0;
     }
 
 }
