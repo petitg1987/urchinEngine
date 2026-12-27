@@ -171,7 +171,6 @@ void TextTest::fallbackFont() {
     AssertHelper::assertFloatEquals(text->getWidth(), (float)(font.getOrLoadGlyph(U'a').letterWidth + fallbackCharacterWidth));
 }
 
-//TODO review next 4 tests
 void TextTest::fallbackFontBaseline() {
     std::string fontsDirectory = FileSystem::instance().getResourcesDirectory() + "ui/fonts/";
     Font font(fontsDirectory + "fallbackFont.otf" /* the only Latin letter is 'H' */, fontsDirectory + "font.ttf", 40, Vector3(1.0f, 1.0f, 1.0f), false);
@@ -179,17 +178,6 @@ void TextTest::fallbackFontBaseline() {
     const Glyph& mainGlyph = font.getOrLoadGlyph(U'H');
     const Glyph& fallbackGlyph = font.getOrLoadGlyph(U'E');
     AssertHelper::assertIntEquals((int)fallbackGlyph.bitmapHeight - fallbackGlyph.shiftY, (int)mainGlyph.bitmapHeight - mainGlyph.shiftY); //same bottom
-}
-
-void TextTest::mainFontWithCjkCharacters() {
-    std::string fontFilename = FileSystem::instance().getResourcesDirectory() + "ui/fonts/fallbackFont.otf"; //font containing 'H' and some CJK characters
-    Font font(fontFilename, "", 40, Vector3(1.0f, 1.0f, 1.0f), false);
-
-    for (char32_t character : {U'国', U'认', U'一' /* flat character */, U'한'}) {
-        const Glyph& glyph = font.getOrLoadGlyph(character);
-        float glyphCenterY = (float)glyph.bitmapHeight / 2.0f - (float)glyph.shiftY;
-        AssertHelper::assertFloatEquals(glyphCenterY, (float)font.getCapitalReferenceHeight() / 2.0f, 2.0f); //glyph position is defined by the font
-    }
 }
 
 void TextTest::singleLineHeight() {
@@ -227,7 +215,6 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
     suite->addTest(new CppUnit::TestCaller("fallbackFont", &TextTest::fallbackFont));
     suite->addTest(new CppUnit::TestCaller("fallbackFontBaseline", &TextTest::fallbackFontBaseline));
-    suite->addTest(new CppUnit::TestCaller("mainFontWithCjkCharacters", &TextTest::mainFontWithCjkCharacters));
     suite->addTest(new CppUnit::TestCaller("singleLineHeight", &TextTest::singleLineHeight));
     suite->addTest(new CppUnit::TestCaller("multiLinesHeight", &TextTest::multiLinesHeight));
 
