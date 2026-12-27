@@ -15,8 +15,7 @@ class TextTest final : public CppUnit::TestFixture {
         void emptyLineAndCut();
         void centerAlignment();
         void fontTextureReplaced();
-        void fallbackFont();
-        void fallbackFontBaseline();
+        void fontByLanguage();
         void singleLineHeight();
         void multiLinesHeight();
 

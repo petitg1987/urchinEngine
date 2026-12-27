@@ -1,12 +1,26 @@
+font (name=mainFont):
+  file: "ui/fonts/font.ttf"
+
+font (name=fontByLanguage):
+  file (language=zh-CN): "ui/fonts/chineseFont.otf"
+  file: "ui/fonts/font.ttf"
+
 text (skin=test):
-  font: "ui/fonts/font.ttf"
+  font: "mainFont"
+  color: "1.0 1.0 1.0"
+  height:
+    value: "15.0"
+    type: "pixel"
+
+text (skin=testLanguage):
+  font: "fontByLanguage"
   color: "1.0 1.0 1.0"
   height:
     value: "15.0"
     type: "pixel"
 
 text (skin=testCenter):
-  font: "ui/fonts/font.ttf"
+  font: "mainFont"
   color: "1.0 1.0 1.0"
   height:
     value: "15.0"

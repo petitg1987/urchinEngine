@@ -158,26 +158,23 @@ void TextTest::fontTextureReplaced() {
     AssertHelper::assertFloatEquals(textureCoord[0].Y * (float)text->getTexture()->getHeight(), (float)glyph.texturePosition.Y, 0.01f);
 }
 
-void TextTest::fallbackFont() {
+void TextTest::fontByLanguage() {
     auto uiRenderer = setupUiRenderer();
-    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "test", "a认");
+    auto text = Text::create(nullptr, Position(0.0f, 0.0f, PIXEL), "testLanguage", "认"); //not translatable text
     uiRenderer->addWidget(text);
+    const Font* defaultFont = &text->getFont();
+    AssertHelper::assertTrue(text->getWidth() != (float)defaultFont->getFontSize()); //character missing in the default font
 
-    const Font& font = text->getFont();
-    int missingCharacterWidth = font.getOrLoadGlyph(0xE000).letterWidth; //character missing in both fonts
-    int fallbackCharacterWidth = font.getOrLoadGlyph(U'认').letterWidth; //character existing only in the fallback font
-    AssertHelper::assertIntEquals(fallbackCharacterWidth, (int)font.getFontSize()); //Chinese characters are as wide as the font size
-    AssertHelper::assertTrue(fallbackCharacterWidth != missingCharacterWidth);
-    AssertHelper::assertFloatEquals(text->getWidth(), (float)(font.getOrLoadGlyph(U'a').letterWidth + fallbackCharacterWidth));
-}
+    i18nService->changeLanguage("zh-CN");
+    AssertHelper::assertTrue(&text->getFont() != defaultFont);
+    AssertHelper::assertTrue(text->getTexture() == text->getFont().getTexture());
+    AssertHelper::assertFloatEquals(text->getWidth(), (float)text->getFont().getFontSize()); //Chinese characters are as wide as the font size
 
-void TextTest::fallbackFontBaseline() {
-    std::string fontsDirectory = FileSystem::instance().getResourcesDirectory() + "ui/fonts/";
-    Font font(fontsDirectory + "fallbackFont.otf" /* the only Latin letter is 'H' */, fontsDirectory + "font.ttf", 40, Vector3(1.0f, 1.0f, 1.0f), false);
+    text->updateText("认认");
+    AssertHelper::assertFloatEquals(text->getWidth(), 2.0f * (float)text->getFont().getFontSize());
 
-    const Glyph& mainGlyph = font.getOrLoadGlyph(U'H');
-    const Glyph& fallbackGlyph = font.getOrLoadGlyph(U'E');
-    AssertHelper::assertIntEquals((int)fallbackGlyph.bitmapHeight - fallbackGlyph.shiftY, (int)mainGlyph.bitmapHeight - mainGlyph.shiftY); //same bottom
+    i18nService->changeLanguage("fr"); //language without specific font
+    AssertHelper::assertTrue(text->getFont().getOrLoadGlyph(U'认').letterWidth != (int)text->getFont().getFontSize());
 }
 
 void TextTest::singleLineHeight() {
@@ -213,8 +210,7 @@ CppUnit::Test* TextTest::suite() {
     suite->addTest(new CppUnit::TestCaller("emptyLineAndCut", &TextTest::emptyLineAndCut));
     suite->addTest(new CppUnit::TestCaller("centerAlignment", &TextTest::centerAlignment));
     suite->addTest(new CppUnit::TestCaller("fontTextureReplaced", &TextTest::fontTextureReplaced));
-    suite->addTest(new CppUnit::TestCaller("fallbackFont", &TextTest::fallbackFont));
-    suite->addTest(new CppUnit::TestCaller("fallbackFontBaseline", &TextTest::fallbackFontBaseline));
+    suite->addTest(new CppUnit::TestCaller("fontByLanguage", &TextTest::fontByLanguage));
     suite->addTest(new CppUnit::TestCaller("singleLineHeight", &TextTest::singleLineHeight));
     suite->addTest(new CppUnit::TestCaller("multiLinesHeight", &TextTest::multiLinesHeight));
 
