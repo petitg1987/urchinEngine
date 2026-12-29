@@ -12,7 +12,7 @@ namespace urchin {
         if (!entityInFrustum || !entityNearToCamera) {
             return computeFrontCameraPosition(camera);
         }
-        return Point3(currentEntityPosition.X, currentEntityPosition.Y + 0.1f, currentEntityPosition.Z);
+        return currentEntityPosition;
     }
 
     Point3<float> EntityControllerUtil::computeFrontCameraPosition(const Camera& camera) {
