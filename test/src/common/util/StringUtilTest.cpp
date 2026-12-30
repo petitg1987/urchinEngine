@@ -79,11 +79,11 @@ void StringUtilTest::insensitiveStartWith() {
 }
 
 void StringUtilTest::insensitiveLess() {
-    AssertHelper::assertTrue(StringUtil::insensitiveLess("toilet", "toilet_updateLid"));
-    AssertHelper::assertTrue(StringUtil::insensitiveLess("toilet_updateLid", "toiletBack"));
-    AssertHelper::assertFalse(StringUtil::insensitiveLess("toiletBack", "toilet_updateLid"));
-    AssertHelper::assertFalse(StringUtil::insensitiveLess("Toilet", "toilet"));
-    AssertHelper::assertFalse(StringUtil::insensitiveLess("toilet", "Toilet"));
+    AssertHelper::assertTrue(StringUtil::insensitiveLess("trash", "trash_updateLid"));
+    AssertHelper::assertTrue(StringUtil::insensitiveLess("trash_updateLid", "trashBack"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("trashBack", "trash_updateLid"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("Trash", "trash"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("trash", "Trash"));
 }
 
 void StringUtilTest::camelToKebabCase() {
