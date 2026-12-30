@@ -52,8 +52,9 @@ namespace urchin {
         throw std::runtime_error("Impossible to retrieve single convex shape for heightfield shape");
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionHeightfieldShape::scale(const Vector3<float>& scale) const {
-        if (!MathFunction::isOne(scale.X, 0.001f) || !MathFunction::isOne(scale.Y, 0.001f) || !MathFunction::isOne(scale.Z, 0.001f)) {
+    std::unique_ptr<CollisionShape3D> CollisionHeightfieldShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
+        Vector3<float> scaleRatio = newScale / currentScale;
+        if (!MathFunction::isOne(scaleRatio.X, 0.001f) || !MathFunction::isOne(scaleRatio.Y, 0.001f) || !MathFunction::isOne(scaleRatio.Z, 0.001f)) {
             throw std::runtime_error("Scaling a heightfield shape is currently not supported");
         }
 

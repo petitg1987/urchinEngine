@@ -66,8 +66,7 @@ namespace urchin {
             auto scaledShape = std::make_unique<const CollisionConvexHullShape>(getPoints());
 
             //test construction of original shape because can throw an exception due to imprecision of float
-            Vector3<float> invScale = Vector3(1.0f, 1.0f, 1.0f) / getObjectEntity()->getModel()->getTransform().getScale();
-            scaledShape->scale(invScale);
+            scaledShape->scale(getObjectEntity()->getModel()->getTransform().getScale(), Vector3(1.0f, 1.0f, 1.0f));
 
             return scaledShape;
         } catch (const std::invalid_argument& e) {

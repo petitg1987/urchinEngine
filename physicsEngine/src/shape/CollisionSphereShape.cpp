@@ -24,12 +24,12 @@ namespace urchin {
         return sphereShape.getRadius();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionSphereShape::scale(const Vector3<float>& scale) const {
-        if (!MathFunction::isEqual(scale.X, scale.Y, 0.01f) || !MathFunction::isEqual(scale.Y, scale.Z, 0.01f)) {
-            Logger::instance().logWarning("Sphere cannot be correctly scaled with " + StringUtil::toString(scale) + ". Consider to use another shape.");
+    std::unique_ptr<CollisionShape3D> CollisionSphereShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
+        if (!MathFunction::isEqual(newScale.X, newScale.Y, 0.01f) || !MathFunction::isEqual(newScale.Y, newScale.Z, 0.01f)) {
+            Logger::instance().logWarning("Sphere cannot be correctly scaled with " + StringUtil::toString(newScale) + ". Consider to use another shape.");
         }
 
-        float radiusScale = std::min(scale.X, std::min(scale.Y, scale.Z));
+        float radiusScale = std::min({newScale.X, newScale.Y, newScale.Z}) / std::min({currentScale.X, currentScale.Y, currentScale.Z});
         float newRadius = std::max(0.001f, sphereShape.getRadius() * radiusScale);
         return std::make_unique<CollisionSphereShape>(newRadius);
     }

@@ -36,7 +36,7 @@ namespace urchin {
         return cylinderShape.getCylinderOrientation();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionCylinderShape::scale(const Vector3<float>& scale) const {
+    std::unique_ptr<CollisionShape3D> CollisionCylinderShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
         std::size_t heightAxis = 0;
         if (cylinderShape.getCylinderOrientation() == CylinderShape<float>::CylinderOrientation::CYLINDER_X) {
             heightAxis = 0;
@@ -46,13 +46,14 @@ namespace urchin {
             heightAxis = 2;
         }
 
-        if (!MathFunction::isEqual(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3], 0.01f)) {
-            Logger::instance().logWarning("Cylinder cannot be correctly scaled with " + StringUtil::toString(scale) + ". Consider to use another shape.");
+        if (!MathFunction::isEqual(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3], 0.01f)) {
+            Logger::instance().logWarning("Cylinder cannot be correctly scaled with " + StringUtil::toString(newScale) + ". Consider to use another shape.");
         }
 
-        float radiusScale = std::min(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3]);
+        float radiusScale = std::min(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3]) / std::min(currentScale[(heightAxis + 1) % 3], currentScale[(heightAxis + 2) % 3]);
+        float heightScale = newScale[heightAxis] / currentScale[heightAxis];
         float newRadius = std::max(0.001f, cylinderShape.getRadius() * radiusScale);
-        float newHeight = std::max(0.001f, cylinderShape.getHeight() * scale[heightAxis]);
+        float newHeight = std::max(0.001f, cylinderShape.getHeight() * heightScale);
         return std::make_unique<CollisionCylinderShape>(newRadius, newHeight, cylinderShape.getCylinderOrientation());
     }
 

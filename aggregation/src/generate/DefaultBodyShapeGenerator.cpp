@@ -61,7 +61,7 @@ namespace urchin {
         }
 
         Vector3<float> scale = objectEntity.getModel()->getTransform().getScale();
-        return shape->scale(scale);
+        return shape->scale(Vector3(1.0f, 1.0f, 1.0f), scale);
     }
 
     std::vector<MeshData> DefaultBodyShapeGenerator::buildMeshesData() const {

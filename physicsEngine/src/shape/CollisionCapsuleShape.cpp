@@ -35,7 +35,7 @@ namespace urchin {
         return capsuleShape.getCapsuleOrientation();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionCapsuleShape::scale(const Vector3<float>& scale) const {
+    std::unique_ptr<CollisionShape3D> CollisionCapsuleShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
         std::size_t heightAxis = 0;
         if (capsuleShape.getCapsuleOrientation() == CapsuleShape<float>::CapsuleOrientation::CAPSULE_X) {
             heightAxis = 0;
@@ -45,14 +45,15 @@ namespace urchin {
             heightAxis = 2;
         }
 
-        if (!MathFunction::isEqual(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3], 0.01f)) {
-            Logger::instance().logWarning("Capsule cannot be correctly scaled with " + StringUtil::toString(scale) + ". Consider to use another shape.");
+        if (!MathFunction::isEqual(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3], 0.01f)) {
+            Logger::instance().logWarning("Capsule cannot be correctly scaled with " + StringUtil::toString(newScale) + ". Consider to use another shape.");
         }
 
-        float radiusScale = std::min(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3]);
+        float radiusScale = std::min(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3]) / std::min(currentScale[(heightAxis + 1) % 3], currentScale[(heightAxis + 2) % 3]);
+        float heightScale = newScale[heightAxis] / currentScale[heightAxis];
         float newRadius = std::max(0.001f, capsuleShape.getRadius() * radiusScale);
         float originalCylinderHeight = (capsuleShape.getRadius() * 2.0f) + capsuleShape.getCylinderHeight();
-        float newHeight = std::max(0.001f, (originalCylinderHeight * scale[heightAxis]) - 2.0f * (capsuleShape.getRadius() * radiusScale));
+        float newHeight = std::max(0.001f, (originalCylinderHeight * heightScale) - 2.0f * (capsuleShape.getRadius() * radiusScale));
         return std::make_unique<CollisionCapsuleShape>(newRadius, newHeight, capsuleShape.getCapsuleOrientation());
     }
 

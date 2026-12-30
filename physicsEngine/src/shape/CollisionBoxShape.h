@@ -21,7 +21,7 @@ namespace urchin {
             float getHalfSize(unsigned int) const;
             const Vector3<float>& getHalfSizes() const;
 
-            std::unique_ptr<CollisionShape3D> scale(const Vector3<float>&) const override;
+            std::unique_ptr<CollisionShape3D> scale(const Vector3<float>&, const Vector3<float>&) const override;
 
             AABBox<float> toAABBox(const PhysicsTransform&) const override;
             std::unique_ptr<CollisionConvexObject3D, ObjectDeleter> toConvexObject(const PhysicsTransform&) const override;

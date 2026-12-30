@@ -78,14 +78,15 @@ namespace urchin {
         return convexHullShape->getPoints();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionConvexHullShape::scale(const Vector3<float>& scale) const {
+    std::unique_ptr<CollisionShape3D> CollisionConvexHullShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
+        Vector3<float> scaleRatio = newScale / currentScale;
         const std::vector<Point3<float>>& convexHullPoints = convexHullShape->getPoints();
 
         std::vector<Point3<float>> newPoints;
         newPoints.reserve(convexHullPoints.size());
 
         for (const auto& convexHullPoint : convexHullPoints) {
-            newPoints.emplace_back(convexHullPoint.X * scale.X, convexHullPoint.Y * scale.Y, convexHullPoint.Z * scale.Z);
+            newPoints.emplace_back(convexHullPoint.X * scaleRatio.X, convexHullPoint.Y * scaleRatio.Y, convexHullPoint.Z * scaleRatio.Z);
         }
 
         return std::make_unique<CollisionConvexHullShape>(newPoints);

@@ -20,7 +20,7 @@ namespace urchin {
             ShapeType getShapeType() const override;
             const ConvexShape3D<float>& getSingleShape() const override;
 
-            std::unique_ptr<CollisionShape3D> scale(const Vector3<float>&) const override;
+            std::unique_ptr<CollisionShape3D> scale(const Vector3<float>&, const Vector3<float>&) const override;
 
             AABBox<float> toAABBox(const PhysicsTransform&) const override;
             std::unique_ptr<CollisionConvexObject3D, ObjectDeleter> toConvexObject(const PhysicsTransform&) const override;

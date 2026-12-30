@@ -47,7 +47,13 @@ namespace urchin {
             bool isCompound() const;
             virtual const ConvexShape3D<float>& getSingleShape() const = 0;
 
-            virtual std::unique_ptr<CollisionShape3D> scale(const Vector3<float>&) const = 0;
+            /**
+             * Both scales are absolute. The current scale is required by the shapes having a single radius for several axes: the
+             * radius follows the smallest scale of these axes, which cannot be deduced from a ratio when the axes are scaled one by one.
+             * @param currentScale Scale already applied on this shape
+             * @param newScale Scale to apply on the returned shape
+             */
+            virtual std::unique_ptr<CollisionShape3D> scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const = 0;
 
             virtual AABBox<float> toAABBox(const PhysicsTransform&) const = 0;
             virtual std::unique_ptr<CollisionConvexObject3D, ObjectDeleter> toConvexObject(const PhysicsTransform&) const = 0;

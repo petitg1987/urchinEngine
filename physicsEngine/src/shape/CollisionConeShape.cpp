@@ -36,7 +36,7 @@ namespace urchin {
         return coneShape.getConeOrientation();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionConeShape::scale(const Vector3<float>& scale) const {
+    std::unique_ptr<CollisionShape3D> CollisionConeShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
         std::size_t heightAxis = 0;
         if (coneShape.getConeOrientation() == ConeShape<float>::ConeOrientation::CONE_X_POSITIVE || coneShape.getConeOrientation() == ConeShape<float>::ConeOrientation::CONE_X_NEGATIVE) {
             heightAxis = 0;
@@ -46,13 +46,14 @@ namespace urchin {
             heightAxis = 2;
         }
 
-        if (!MathFunction::isEqual(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3], 0.01f)) {
-            Logger::instance().logWarning("Cone cannot be correctly scaled with " + StringUtil::toString(scale) + ". Consider to use another shape.");
+        if (!MathFunction::isEqual(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3], 0.01f)) {
+            Logger::instance().logWarning("Cone cannot be correctly scaled with " + StringUtil::toString(newScale) + ". Consider to use another shape.");
         }
 
-        float radiusScale = std::min(scale[(heightAxis + 1) % 3], scale[(heightAxis + 2) % 3]);
+        float radiusScale = std::min(newScale[(heightAxis + 1) % 3], newScale[(heightAxis + 2) % 3]) / std::min(currentScale[(heightAxis + 1) % 3], currentScale[(heightAxis + 2) % 3]);
+        float heightScale = newScale[heightAxis] / currentScale[heightAxis];
         float newRadius = std::max(0.001f, coneShape.getRadius() * radiusScale);
-        float newHeight = std::max(0.001f, coneShape.getHeight() * scale[heightAxis]);
+        float newHeight = std::max(0.001f, coneShape.getHeight() * heightScale);
         return std::make_unique<CollisionConeShape>(newRadius, newHeight, coneShape.getConeOrientation());
     }
 

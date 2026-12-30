@@ -33,8 +33,8 @@ namespace urchin {
         return boxShape.getHalfSizes();
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionBoxShape::scale(const Vector3<float>& scale) const {
-        return std::make_unique<CollisionBoxShape>(boxShape.getHalfSizes() * scale);
+    std::unique_ptr<CollisionShape3D> CollisionBoxShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
+        return std::make_unique<CollisionBoxShape>(boxShape.getHalfSizes() * (newScale / currentScale));
     }
 
     AABBox<float> CollisionBoxShape::toAABBox(const PhysicsTransform& physicsTransform) const {

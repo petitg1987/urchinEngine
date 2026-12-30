@@ -48,14 +48,15 @@ namespace urchin {
         return localizedShapes;
     }
 
-    std::unique_ptr<CollisionShape3D> CollisionCompoundShape::scale(const Vector3<float>& scale) const {
+    std::unique_ptr<CollisionShape3D> CollisionCompoundShape::scale(const Vector3<float>& currentScale, const Vector3<float>& newScale) const {
+        Vector3<float> scaleRatio = newScale / currentScale;
         std::vector<std::shared_ptr<const LocalizedCollisionShape>> scaledLocalizedShapes;
         scaledLocalizedShapes.reserve(localizedShapes.size());
         for (const auto& localizedShape : localizedShapes) {
             auto scaledLocalizedShape = std::make_unique<LocalizedCollisionShape>();
-            Point3 scaledPosition(localizedShape->transform.getPosition().X * scale.X, localizedShape->transform.getPosition().Y * scale.Y, localizedShape->transform.getPosition().Z * scale.Z);
+            Point3 scaledPosition(localizedShape->transform.getPosition().X * scaleRatio.X, localizedShape->transform.getPosition().Y * scaleRatio.Y, localizedShape->transform.getPosition().Z * scaleRatio.Z);
             scaledLocalizedShape->shapeIndex = localizedShape->shapeIndex;
-            scaledLocalizedShape->shape = localizedShape->shape->scale(scale);
+            scaledLocalizedShape->shape = localizedShape->shape->scale(currentScale, newScale);
             scaledLocalizedShape->transform = PhysicsTransform(scaledPosition, localizedShape->transform.getOrientation());
 
             scaledLocalizedShapes.push_back(std::move(scaledLocalizedShape));

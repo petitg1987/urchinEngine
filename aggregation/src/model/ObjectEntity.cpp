@@ -249,9 +249,8 @@ namespace urchin {
         if (rigidBody) {
             rigidBody->setTransform(PhysicsTransform(model->getTransform().getPosition(), model->getTransform().getOrientation()));
 
-            Vector3<float> scaleRatio = transform.getScale() / oldTransform.getScale();
-            auto scaledCollisionShape = rigidBody->getShape().scale(scaleRatio);
-            updateObjectPhysicsShape(std::move(scaledCollisionShape));
+            bool scaleChanged = transform.getScale() != oldTransform.getScale();
+            updateObjectPhysicsShape(scaleChanged ? rigidBody->getShape().scale(oldTransform.getScale(), transform.getScale()) : rigidBody->getShape().clone());
         }
 
         if (light) {
