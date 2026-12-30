@@ -145,6 +145,12 @@ namespace urchin {
         return insensitiveEquals(str.substr(0, prefix.size()), prefix);
     }
 
+    bool StringUtil::insensitiveLess(std::string_view a, std::string_view b) {
+        return std::ranges::lexicographical_compare(a, b, [](unsigned char charA, unsigned char charB) {
+            return std::tolower(charA) < std::tolower(charB);
+        });
+    }
+
     std::string StringUtil::camelToPascalCase(const std::string& camelCaseStr) {
         //myText > MyText
         std::string pascalCaseStr = camelCaseStr;

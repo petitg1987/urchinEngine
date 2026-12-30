@@ -141,7 +141,7 @@ namespace urchin {
         for (const auto& objectEntity : map.getObjectEntities()) {
             sortedObjectEntities.emplace_back(objectEntity->retrieveFullName(), objectEntity.get());
         }
-        std::ranges::stable_sort(sortedObjectEntities, {}, [](const auto& sortedObjectEntity) { return sortedObjectEntity.first; });
+        std::ranges::stable_sort(sortedObjectEntities, StringUtil::insensitiveLess, [](const auto& sortedObjectEntity) { return sortedObjectEntity.first; });
 
         for (const auto& objectEntity : sortedObjectEntities | std::views::values) {
             auto& objectsChunk = udaParser.createChunk(OBJECT_TAG, UdaAttribute(), &objectsListChunk);

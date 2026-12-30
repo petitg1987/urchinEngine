@@ -15,6 +15,7 @@ class StringUtilTest final : public CppUnit::TestFixture {
         void joinString();
 
         void insensitiveStartWith();
+        void insensitiveLess();
 
         void camelToKebabCase();
         void kebabToCamelCase();

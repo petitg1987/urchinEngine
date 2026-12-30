@@ -172,7 +172,7 @@ namespace urchin {
                 childItemName = child->text().toStdString();
             }
 
-            if (objectEntity.getName().compare(childItemName) < 0) {
+            if (StringUtil::insensitiveLess(objectEntity.getName(), childItemName)) {
                 break;
             }
         }
@@ -206,7 +206,7 @@ namespace urchin {
                 }
             }
 
-            if (group.compare(childItemName) < 0) {
+            if (StringUtil::insensitiveLess(group, childItemName)) {
                 break;
             }
         }

@@ -78,6 +78,14 @@ void StringUtilTest::insensitiveStartWith() {
     AssertHelper::assertFalse(StringUtil::insensitiveStartWith("", "a"));
 }
 
+void StringUtilTest::insensitiveLess() {
+    AssertHelper::assertTrue(StringUtil::insensitiveLess("toilet", "toilet_updateLid"));
+    AssertHelper::assertTrue(StringUtil::insensitiveLess("toilet_updateLid", "toiletBack"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("toiletBack", "toilet_updateLid"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("Toilet", "toilet"));
+    AssertHelper::assertFalse(StringUtil::insensitiveLess("toilet", "Toilet"));
+}
+
 void StringUtilTest::camelToKebabCase() {
     std::string kebabCaseStr = StringUtil::camelToKebabCase("myCamelCaseBBC");
 
@@ -142,6 +150,7 @@ CppUnit::Test* StringUtilTest::suite() {
     suite->addTest(new CppUnit::TestCaller("joinString", &StringUtilTest::joinString));
 
     suite->addTest(new CppUnit::TestCaller("insensitiveStartWith", &StringUtilTest::insensitiveStartWith));
+    suite->addTest(new CppUnit::TestCaller("insensitiveLess", &StringUtilTest::insensitiveLess));
 
     suite->addTest(new CppUnit::TestCaller("camelToKebabCase", &StringUtilTest::camelToKebabCase));
     suite->addTest(new CppUnit::TestCaller("kebabToCamelCase", &StringUtilTest::kebabToCamelCase));
