@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <stdexcept>
 #include <utility>
 #include <cstring>
@@ -21,7 +22,7 @@ namespace urchin {
             shadowMapResolution(shadowMapResolution),
             defaultEmptyModel(ModelBuilder().newEmptyModel("defaultEmptyShadowModel")),
             currentModelsToLayersMask(EverGrowHashMap<Model*, std::bitset<8>>()),
-            shadowMapOutdated(true),
+            outdatedLayers(std::bitset<8>().set()),
             displayedModelsToLayersMask(EverGrowHashMap<Model*, std::bitset<8>>()) {
 
         if (nbSplitShadowMaps > ShadowManager::SPLIT_SHADOW_MAPS_SHADER_LIMIT) {
@@ -32,33 +33,31 @@ namespace urchin {
             lightSplitShadowMaps.push_back(std::make_unique<LightSplitShadowMap>(i, this));
         }
 
-        if (!isTestMode) {
-            renderTarget = std::make_unique<OffscreenRender>("SM - " + light.getLightTypeName() + " (" + light.getName() + ")", false, RenderTarget::SHARED_DEPTH_ATTACHMENT);
-            renderTarget->setOutputSize(shadowMapResolution, shadowMapResolution, nbSplitShadowMaps, true);
-            renderTarget->initialize();
+        renderTarget = std::make_unique<OffscreenRender>("SM - " + light.getLightTypeName() + " (" + light.getName() + ")", isTestMode, RenderTarget::SHARED_DEPTH_ATTACHMENT);
+        renderTarget->setOutputSize(shadowMapResolution, shadowMapResolution, nbSplitShadowMaps, true);
+        renderTarget->initialize();
 
-            std::vector variablesDescriptions = {sizeof(nbSplitShadowMaps)};
-            auto shaderConstants = std::make_unique<ShaderConstants>(variablesDescriptions, &nbSplitShadowMaps);
-            shadowModelSetDisplayer = std::make_unique<ModelSetDisplayer>(DisplayMode::DEPTH_ONLY_MODE);
-            shadowModelSetDisplayer->setupMeshFilter(std::make_unique<ShadowMeshFilter>());
-            if (light.getLightType() == Light::LightType::SUN) {
-                shadowModelSetDisplayer->setupShader("modelShadowMapSun.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
-                shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowSunShaderVariable>(this));
-                shadowModelSetDisplayer->setupLayerIndexDataInShader(true);
-                shadowModelSetDisplayer->initialize(*renderTarget);
-            } else if (light.getLightType() == Light::LightType::OMNIDIRECTIONAL) {
-                shadowModelSetDisplayer->setupShader("modelShadowMapOmnidirectional.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
-                shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowOmnidirectionalShaderVariable>(this));
-                shadowModelSetDisplayer->setupLayerIndexDataInShader(true);
-                shadowModelSetDisplayer->initialize(*renderTarget);
-            } else if (light.getLightType() == Light::LightType::SPOT) {
-                shadowModelSetDisplayer->setupShader("modelShadowMapSpot.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
-                shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowSpotShaderVariable>(this));
-                shadowModelSetDisplayer->setupLayerIndexDataInShader(false);
-                shadowModelSetDisplayer->initialize(*renderTarget);
-            } else {
-                throw std::runtime_error("Unknown light type to setup shadow model set displayer: " + std::to_string((int)light.getLightType()));
-            }
+        std::vector variablesDescriptions = {sizeof(nbSplitShadowMaps)};
+        auto shaderConstants = std::make_unique<ShaderConstants>(variablesDescriptions, &nbSplitShadowMaps);
+        shadowModelSetDisplayer = std::make_unique<ModelSetDisplayer>(DisplayMode::DEPTH_ONLY_MODE);
+        shadowModelSetDisplayer->setupMeshFilter(std::make_unique<ShadowMeshFilter>());
+        if (light.getLightType() == Light::LightType::SUN) {
+            shadowModelSetDisplayer->setupShader("modelShadowMapSun.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
+            shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowSunShaderVariable>(this));
+            shadowModelSetDisplayer->setupLayerIndexDataInShader(true);
+            shadowModelSetDisplayer->initialize(*renderTarget);
+        } else if (light.getLightType() == Light::LightType::OMNIDIRECTIONAL) {
+            shadowModelSetDisplayer->setupShader("modelShadowMapOmnidirectional.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
+            shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowOmnidirectionalShaderVariable>(this));
+            shadowModelSetDisplayer->setupLayerIndexDataInShader(true);
+            shadowModelSetDisplayer->initialize(*renderTarget);
+        } else if (light.getLightType() == Light::LightType::SPOT) {
+            shadowModelSetDisplayer->setupShader("modelShadowMapSpot.vert.spv", "modelShadowMap.frag.spv", std::move(shaderConstants));
+            shadowModelSetDisplayer->setupCustomShaderVariable(std::make_unique<ModelShadowSpotShaderVariable>(this));
+            shadowModelSetDisplayer->setupLayerIndexDataInShader(false);
+            shadowModelSetDisplayer->initialize(*renderTarget);
+        } else {
+            throw std::runtime_error("Unknown light type to setup shadow model set displayer: " + std::to_string((int)light.getLightType()));
         }
     }
 
@@ -69,12 +68,14 @@ namespace urchin {
     }
 
     void LightShadowMap::notify(Observable* observable, int notificationType) {
-        if (dynamic_cast<Model*>(observable)) {
+        if (auto* model = dynamic_cast<Model*>(observable)) {
             if (notificationType == Model::TRANSFORM_UPDATED
                     || notificationType == Model::MESH_VERTICES_UPDATED
                     || notificationType == Model::MATERIAL_UPDATED
                     || notificationType == Model::MODEL_PROPERTIES_UPDATED) {
-                shadowMapOutdated = true;
+                const std::bitset<8>* displayedLayersMask = displayedModelsToLayersMask.find(model);
+                assert(displayedLayersMask);
+                outdatedLayers |= *displayedLayersMask; //if the model reaches new layers: they are added in 'updateVisibleModels'
             }
         }
     }
@@ -134,9 +135,11 @@ namespace urchin {
     void LightShadowMap::removeModel(Model* model) {
         shadowModelSetDisplayer->unregisterModel(model);
 
-        if (displayedModelsToLayersMask.erase(model)) {
+        const std::bitset<8>* displayedLayersMask = displayedModelsToLayersMask.find(model);
+        if (displayedLayersMask) {
+            outdatedLayers |= *displayedLayersMask;
+            displayedModelsToLayersMask.erase(model);
             unobserveModel(*model);
-            shadowMapOutdated = true;
         }
     }
 
@@ -163,30 +166,29 @@ namespace urchin {
             currentModelsToLayersMask.insert(defaultEmptyModel.get(), std::bitset<8>(255));
         }
 
-        if (shadowMapOutdated || hasShadowCastersChanged()) {
+        outdatedLayers |= computeLayersWithCastersChanged();
+        if (outdatedLayers.any()) {
             updateShadowCasters();
 
             shadowModelSetDisplayer->resetModelsToDisplay();
             for (const auto& modelToLayersMask : displayedModelsToLayersMask) {
                 shadowModelSetDisplayer->addModelToDisplay(modelToLayersMask.key, modelToLayersMask.value);
             }
-
-            shadowMapOutdated = true;
         }
     }
 
-    bool LightShadowMap::hasShadowCastersChanged() {
-        if (currentModelsToLayersMask.getSize() != displayedModelsToLayersMask.getSize()) {
-            return true;
+    std::bitset<8> LightShadowMap::computeLayersWithCastersChanged() {
+        std::bitset<8> changedLayers;
+        for (const auto& displayedModelToLayersMask : displayedModelsToLayersMask) {
+            const std::bitset<8>* currentLayersMask = currentModelsToLayersMask.find(displayedModelToLayersMask.key);
+            changedLayers |= currentLayersMask ? (displayedModelToLayersMask.value ^ *currentLayersMask) : displayedModelToLayersMask.value;
         }
-
-        for (const auto& modelToLayersMask : currentModelsToLayersMask) {
-            const std::bitset<8>* displayedLayersMask = displayedModelsToLayersMask.find(modelToLayersMask.key);
-            if (displayedLayersMask == nullptr || *displayedLayersMask != modelToLayersMask.value) {
-                return true;
+        for (const auto& currentModelToLayersMask : currentModelsToLayersMask) {
+            if (displayedModelsToLayersMask.find(currentModelToLayersMask.key) == nullptr) {
+                changedLayers |= currentModelToLayersMask.value;
             }
         }
-        return false;
+        return changedLayers;
     }
 
     void LightShadowMap::updateShadowCasters() {
@@ -204,17 +206,15 @@ namespace urchin {
         displayedModelsToLayersMask = std::move(currentModelsToLayersMask);
     }
 
-    bool LightShadowMap::hasLightProjectionViewMatricesChanged() const {
-        if (renderedLightProjectionViewMatrices.size() != lightSplitShadowMaps.size()) {
-            return true;
-        }
-
+    std::bitset<8> LightShadowMap::computeLayersToRefresh() const {
+        std::bitset<8> layersToRefresh;
         for (std::size_t i = 0; i < lightSplitShadowMaps.size(); ++i) {
-            if (std::memcmp(&renderedLightProjectionViewMatrices[i], &lightSplitShadowMaps[i]->getLightProjectionViewMatrix(), sizeof(Matrix4<float>)) != 0) {
-                return true;
-            }
+            bool isLayerOutdated = outdatedLayers.test(i)
+                    || renderedLightProjectionViewMatrices.size() != lightSplitShadowMaps.size()
+                    || std::memcmp(&renderedLightProjectionViewMatrices[i], &lightSplitShadowMaps[i]->getLightProjectionViewMatrix(), sizeof(Matrix4<float>)) != 0;
+            layersToRefresh.set(i, isLayerOutdated);
         }
-        return false;
+        return layersToRefresh;
     }
 
     void LightShadowMap::observeModel(Model& model) {
@@ -231,19 +231,25 @@ namespace urchin {
         model.removeObserver(this, Model::TRANSFORM_UPDATED);
     }
 
-    void LightShadowMap::renderModels(uint32_t frameCount, unsigned int numDependenciesToShadowMaps, unsigned int renderingOrder) {
-        if (!shadowMapOutdated && !hasLightProjectionViewMatricesChanged()) {
-            return;
+    std::bitset<8> LightShadowMap::renderModels(uint32_t frameCount, unsigned int numDependenciesToShadowMaps, unsigned int renderingOrder) {
+        std::bitset<8> layersToRefresh = computeLayersToRefresh();
+        if (layersToRefresh.none()) {
+            return layersToRefresh;
         }
 
         renderTarget->disableAllProcessors();
         shadowModelSetDisplayer->prepareRendering(renderingOrder, Matrix4<float>() /* not used for shadow */);
-        renderTarget->render(frameCount, numDependenciesToShadowMaps);
+        if (!renderTarget->isTestMode()) {
+            renderTarget->updateLayersToRefresh(layersToRefresh);
+            renderTarget->render(frameCount, numDependenciesToShadowMaps);
+        }
 
-        shadowMapOutdated = false;
+        outdatedLayers.reset();
         renderedLightProjectionViewMatrices.clear();
         for (const std::unique_ptr<LightSplitShadowMap>& lightSplitShadowMap : lightSplitShadowMaps) {
             renderedLightProjectionViewMatrices.push_back(lightSplitShadowMap->getLightProjectionViewMatrix());
         }
+
+        return layersToRefresh;
     }
 }

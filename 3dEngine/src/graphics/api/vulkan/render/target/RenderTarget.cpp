@@ -23,7 +23,9 @@ namespace urchin {
             commandPool(nullptr),
             copiersDirty(false),
             processorsDirty(false),
-            framebufferDirty(false) {
+            framebufferDirty(false),
+            layersToRefresh(std::bitset<8>().set()),
+            layersToRefreshDirty(false) {
         Logger::instance().logInfo("Creating a render target: " + this->name);
     }
 
@@ -153,6 +155,13 @@ namespace urchin {
         }
     }
 
+    void RenderTarget::updateLayersToRefresh(std::bitset<8> layersToRefresh) {
+        if (this->layersToRefresh != layersToRefresh) {
+            this->layersToRefresh = layersToRefresh;
+            layersToRefreshDirty = true;
+        }
+    }
+
     void RenderTarget::initializeProcessors() {
         for (auto& processor : processors) {
             processor->initialize();
@@ -177,7 +186,7 @@ namespace urchin {
     }
 
     bool RenderTarget::needCommandBufferRefresh() const {
-        return processorsDirty || copiersDirty || framebufferDirty;
+        return processorsDirty || copiersDirty || framebufferDirty || layersToRefreshDirty;
     }
 
     VkAttachmentDescription2 RenderTarget::buildDepthAttachment(VkFormat format, VkImageLayout finalLayout) const {
@@ -254,17 +263,18 @@ namespace urchin {
         subpass.pDepthStencilAttachment = hasDepthAttachment() ? &depthAttachmentRef : nullptr;
         subpass.inputAttachmentCount = 0;
 
-        VkMemoryBarrier2 memoryBarrier{};
-        memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2_KHR;
-        memoryBarrier.pNext = nullptr;
-        //Before move on to the current sub-pass, the previous sub-pass must have finished the defined stages in this variable:
-        memoryBarrier.srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
-        //The current sub-pass can be executed until the specified stage and then must wait the previous sub-pass reach the stage specified in 'srcStageMask':
-        memoryBarrier.dstStageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT;
-        //All memory access type needed by the previous sub-pass (Allow the GPU to better handle memory cache. Example: if write is done in src, the dst must refresh the cache to read)
-        memoryBarrier.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT;
-        //All memory access type needed by the current sub-pass (Allow the GPU to better handle memory cache. Example: if write is done in src, the dst must refresh the cache to read)
-        memoryBarrier.dstAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT;
+        VkMemoryBarrier2 memoryBarrier{
+            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2_KHR,
+            .pNext = nullptr,
+            //Before move on to the current sub-pass, the previous sub-pass must have finished the defined stages in this variable:
+            .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+            //All memory access type needed by the previous sub-pass (Allow the GPU to better handle memory cache. Example: if write is done in src, the dst must refresh the cache to read)
+            .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT,
+            //The current sub-pass can be executed until the specified stage and then must wait the previous sub-pass reach the stage specified in 'srcStageMask':
+            .dstStageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT,
+            //All memory access type needed by the current sub-pass (Allow the GPU to better handle memory cache. Example: if write is done in src, the dst must refresh the cache to read)
+            .dstAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT | VK_ACCESS_2_MEMORY_READ_BIT
+        };
 
         VkSubpassDependency2 dependency{};
         dependency.sType = VK_STRUCTURE_TYPE_SUBPASS_DEPENDENCY_2;
@@ -479,6 +489,7 @@ namespace urchin {
 
     void RenderTarget::updateCommandBuffers(uint32_t framebufferIndex, const std::vector<VkClearValue>& clearValues) {
         ScopeProfiler sp(Profiler::graphic(), "upCmdBufTarget");
+        assert(!framebufferDirty || layersToRefresh.all()); //layers of the newly activated framebuffer could have never been rendered
 
         if (needCommandBufferRefresh(framebufferIndex)) {
             sortedEnabledProcessors.clear();
@@ -513,6 +524,10 @@ namespace urchin {
                 textureCopier.executeCopy(commandBuffers[framebufferIndex]);
             }
             for (std::size_t layerIndex = 0; layerIndex < getLayer(); ++layerIndex) {
+                if (!layersToRefresh.test(layerIndex)) {
+                    continue;
+                }
+
                 if (hasGraphicsProcessors()) {
                     VkRenderPassBeginInfo renderPassInfo{};
                     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -534,6 +549,7 @@ namespace urchin {
                 }
             }
             framebufferDirty = false;
+            layersToRefreshDirty = false;
             DebugLabelHelper::endDebugRegion(commandBuffers[framebufferIndex]);
 
             VkResult resultEndCmdBuffer = vkEndCommandBuffer(commandBuffers[framebufferIndex]);

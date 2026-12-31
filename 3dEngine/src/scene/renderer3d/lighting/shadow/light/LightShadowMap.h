@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <bitset>
 
 #include "graphics/api/GraphicsApi.h"
 #include "scene/renderer3d/lighting/shadow/light/LightSplitShadowMap.h"
@@ -37,12 +38,12 @@ namespace urchin {
             void removeModel(Model* model);
             void updateVisibleModels();
 
-            void renderModels(uint32_t, unsigned int, unsigned int);
+            std::bitset<8> renderModels(uint32_t, unsigned int, unsigned int);
 
         private:
-            bool hasShadowCastersChanged();
+            std::bitset<8> computeLayersWithCastersChanged();
             void updateShadowCasters();
-            bool hasLightProjectionViewMatricesChanged() const;
+            std::bitset<8> computeLayersToRefresh() const;
             void observeModel(Model&);
             void unobserveModel(Model&);
 
@@ -59,7 +60,7 @@ namespace urchin {
             std::unique_ptr<ModelSetDisplayer> shadowModelSetDisplayer;
 
             //shadow map cache data
-            bool shadowMapOutdated;
+            std::bitset<8> outdatedLayers;
             EverGrowHashMap<Model*, std::bitset<8>> displayedModelsToLayersMask;
             std::vector<Matrix4<float>> renderedLightProjectionViewMatrices;
     };

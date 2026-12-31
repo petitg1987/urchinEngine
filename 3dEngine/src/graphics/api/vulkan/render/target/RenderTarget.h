@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <bitset>
 #include <optional>
 #include <vulkan/vulkan.h>
 #include <UrchinCommon.h>
@@ -55,6 +56,8 @@ namespace urchin {
             void notifyProcessorEnabled(const PipelineProcessor*);
             void notifyProcessorDisabled(const PipelineProcessor*);
             void disableAllProcessors() const;
+
+            void updateLayersToRefresh(std::bitset<8>);
 
             virtual void render(uint32_t, unsigned int) = 0;
 
@@ -119,6 +122,8 @@ namespace urchin {
             std::vector<PipelineProcessor*> sortedEnabledProcessors;
             bool processorsDirty;
             bool framebufferDirty;
+            std::bitset<8> layersToRefresh;
+            bool layersToRefreshDirty;
     };
 
 }
