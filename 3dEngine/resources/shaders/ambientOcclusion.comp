@@ -77,7 +77,7 @@ void main() {
     }
 
     ivec2 sceneSize = textureSize(depthTex, 0);
-    ivec2 sceneTexel = (threadPos * sceneSize) / texSize; //Use ivec2 to avoid filtered depth/normal when AO texture is half scene size
+    ivec2 sceneTexel = ((2 * threadPos + 1) * sceneSize) / (2 * texSize); //Scene texel at the center of the AO texel. Use ivec2 to avoid filtered depth/normal when AO texture is half scene size
     vec2 texCoordinates = (vec2(sceneTexel) + 0.5) / vec2(sceneSize);
 
     vec4 normalAndAmbient = texelFetch(normalAndAmbientTex, sceneTexel, 0);
