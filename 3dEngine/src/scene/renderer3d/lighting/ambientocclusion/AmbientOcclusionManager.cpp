@@ -115,16 +115,16 @@ namespace urchin {
                 .radius = config.radius,
                 .depthStartAttenuation = config.distanceStartAttenuation,
                 .depthEndAttenuation = config.distanceEndAttenuation,
-                .biasMultiplier = config.biasMultiplier,
-                .biasDistanceMultiplier = config.biasDistanceMultiplier
+                .biasConstant = config.biasConstant,
+                .biasDistanceFactor = config.biasDistanceFactor
         };
         std::vector variablesSize = {
                 sizeof(AmbientOcclusionShaderConst::kernelSamples),
                 sizeof(AmbientOcclusionShaderConst::radius),
                 sizeof(AmbientOcclusionShaderConst::depthStartAttenuation),
                 sizeof(AmbientOcclusionShaderConst::depthEndAttenuation),
-                sizeof(AmbientOcclusionShaderConst::biasMultiplier),
-                sizeof(AmbientOcclusionShaderConst::biasDistanceMultiplier),
+                sizeof(AmbientOcclusionShaderConst::biasConstant),
+                sizeof(AmbientOcclusionShaderConst::biasDistanceFactor),
         };
         auto shaderConstants = std::make_unique<ShaderConstants>(variablesSize, &aoConstData);
         ambientOcclusionShader = ShaderBuilder::createComputeShader("ambientOcclusion.comp.spv", std::move(shaderConstants), renderTarget->isTestMode());
@@ -144,8 +144,9 @@ namespace urchin {
                     0.0f /* not used but necessary for shader data alignment on 16 bytes for arrays */);
             sample = sample.normalize();
 
-            float progression = (float)i / (float)std::max(1u, config.kernelSamples - 1u);
-            sample *= std::lerp(0.5f, 1.0f, progression);
+            float scale = (float)i / (float)config.kernelSamples;
+            scale = std::lerp(0.1f, 1.0f, scale * scale); //use square function to bring most of the samples closer to center
+            sample *= scale;
             ssaoKernel[i] = sample;
         }
     }
@@ -161,8 +162,8 @@ namespace urchin {
                 this->config.ambientOcclusionStrength != config.ambientOcclusionStrength ||
                 this->config.distanceStartAttenuation != config.distanceStartAttenuation ||
                 this->config.distanceEndAttenuation != config.distanceEndAttenuation ||
-                this->config.biasMultiplier != config.biasMultiplier ||
-                this->config.biasDistanceMultiplier != config.biasDistanceMultiplier ||
+                this->config.biasConstant != config.biasConstant ||
+                this->config.biasDistanceFactor != config.biasDistanceFactor ||
                 this->config.isBlurActivated != config.isBlurActivated ||
                 this->config.blurRadius != config.blurRadius ||
                 this->config.maxBlurDistance != config.maxBlurDistance) {

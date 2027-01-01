@@ -25,8 +25,8 @@ namespace urchin {
                 float ambientOcclusionStrength = 0.4f;
                 float distanceStartAttenuation = 12.0f; //distance in units
                 float distanceEndAttenuation = 14.0f; //distance in units
-                float biasMultiplier = 0.002f;
-                float biasDistanceMultiplier = 1.9f;
+                float biasConstant = 0.001f; //bias in units
+                float biasDistanceFactor = 0.0005f; //additional bias in units for each unit of distance
                 bool isBlurActivated = true;
                 unsigned int blurRadius = 3;
                 float maxBlurDistance = 10.0f;
@@ -54,8 +54,8 @@ namespace urchin {
                 float radius;
                 float depthStartAttenuation;
                 float depthEndAttenuation;
-                float biasMultiplier;
-                float biasDistanceMultiplier;
+                float biasConstant;
+                float biasDistanceFactor;
             };
 
             void checkConfig() const;

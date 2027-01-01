@@ -4,8 +4,8 @@ layout(constant_id = 0) const uint KERNEL_SAMPLES = 64; //must be equals to Ambi
 layout(constant_id = 1) const float RADIUS = 0.0;
 layout(constant_id = 2) const float DISTANCE_START_ATTENUATION = 0.0;
 layout(constant_id = 3) const float DISTANCE_END_ATTENUATION = 0.0;
-layout(constant_id = 4) const float BIAS_MULTIPLIER = 0.0;
-layout(constant_id = 5) const float BIAS_DISTANCE_MULTIPLIER = 0.0;
+layout(constant_id = 4) const float BIAS_CONSTANT = 0.0;
+layout(constant_id = 5) const float BIAS_DISTANCE_FACTOR = 0.0;
 
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(std140, set = 0, binding = 0) uniform Projection {
@@ -109,7 +109,7 @@ void main() {
     vec3 bitangent = cross(normal, tangent);
     mat3 kernelMatrix = mat3(tangent, bitangent, normal);
 
-    float distanceBias = (distance * BIAS_DISTANCE_MULTIPLIER) * BIAS_MULTIPLIER; //increase bias with distance due to float imprecision
+    float distanceBias = BIAS_CONSTANT + (distance * BIAS_DISTANCE_FACTOR);
 
     float occlusion = 0.0;
     uint validSamplesCount = 0u;
