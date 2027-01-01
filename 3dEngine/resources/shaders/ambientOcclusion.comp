@@ -109,13 +109,18 @@ void main() {
     float distanceBias = (distance * BIAS_DISTANCE_MULTIPLIER) * BIAS_MULTIPLIER; //increase bias with distance due to float imprecision
 
     float occlusion = 0.0;
+    uint validSamplesCount = 0u;
     for (int i = 0; i < KERNEL_SAMPLES; ++i) {
         vec3 sampleVectorWorldSpace = kernelMatrix * kernelData.samples[i].xyz;
         vec3 samplePointWorldSpace = position + RADIUS * sampleVectorWorldSpace;
         vec4 samplePointViewSpace = positioningData.mView * vec4(samplePointWorldSpace, 1.0);
         vec4 samplePointClipSpace = projection.mProjection * samplePointViewSpace;
         vec3 samplePointNDC = samplePointClipSpace.xyz / samplePointClipSpace.w;
-        vec2 samplePointTexCoord = clamp(samplePointNDC.xy * 0.5 + 0.5, 0.0, 1.0);
+        vec2 samplePointTexCoord = samplePointNDC.xy * 0.5 + 0.5;
+        if (any(lessThan(samplePointTexCoord, vec2(0.0))) || any(greaterThan(samplePointTexCoord, vec2(1.0)))) {
+            continue; //no depth information outside the screen
+        }
+        validSamplesCount++;
 
         float zSceneNDC = texture(depthTex, samplePointTexCoord).r;
         vec3 scenePositionViewSpace = fetchEyePosition(samplePointTexCoord, zSceneNDC);
@@ -125,6 +130,6 @@ void main() {
         }
     }
 
-    float aoValue = (occlusion / float(KERNEL_SAMPLES)) * distanceReduceFactor;
+    float aoValue = (occlusion / float(max(validSamplesCount, 1u))) * distanceReduceFactor;
     imageStore(outputImage, ivec2(gl_GlobalInvocationID.xy), vec4(aoValue));
 }
