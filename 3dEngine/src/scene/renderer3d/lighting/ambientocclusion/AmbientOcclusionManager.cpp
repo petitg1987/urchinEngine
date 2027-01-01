@@ -9,9 +9,6 @@
 
 namespace urchin {
 
-    //debug parameters
-    constexpr auto DEBUG_EXPORT_SSAO_KERNEL = False();
-
     AmbientOcclusionManager::AmbientOcclusionManager(const Config& config, bool isTestMode) :
             config(config),
             isTestMode(isTestMode),
@@ -50,7 +47,6 @@ namespace urchin {
             ScopeProfiler sp(Profiler::graphic(), "updateAO");
 
             generateKernelSamples();
-            generateNoiseTexture();
 
             createOrUpdateRenderTarget();
             createOrUpdateRenderer();
@@ -58,14 +54,7 @@ namespace urchin {
     }
 
     void AmbientOcclusionManager::createOrUpdateRenderTarget() {
-        TextureFormat textureFormat;
-        if (config.textureBits == AO_8_BITS) {
-            textureFormat = TextureFormat::GRAYSCALE_8_UINT_NORM;
-        } else if (config.textureBits == AO_16_BITS) {
-            textureFormat = TextureFormat::GRAYSCALE_16_FLOAT;
-        } else {
-            throw std::runtime_error("Unknown ambient occlusion texture bits: " + std::to_string(config.textureBits));
-        }
+        constexpr auto textureFormat = TextureFormat::GRAYSCALE_8_UINT_NORM;
 
         auto textureSizeX = (unsigned int)(sceneResolution.X / (float)retrieveTextureSizeFactor());
         auto textureSizeY = (unsigned int)(sceneResolution.Y / (float)retrieveTextureSizeFactor());
@@ -117,9 +106,8 @@ namespace urchin {
                 ->addUniformData(PROJECTION_UNIFORM_BINDING, sizeof(projection), &projection)
                 ->addUniformData(POSITIONING_DATA_UNIFORM_BINDING, sizeof(positioningData), &positioningData)
                 ->addUniformData(SSAO_KERNEL_UNIFORM_BINDING, sizeof(Vector4<float>) * ssaoKernel.size(), ssaoKernel.data())
-                ->addUniformTextureReader(DEPTH_TEX_UNIFORM_BINDING, TextureReader::build(depthTexture, TextureParam::buildNearest()))
+                ->addUniformTextureReader(DEPTH_TEX_UNIFORM_BINDING, TextureReader::build(depthTexture, TextureParam::buildLinear()) /* linear: depth of a plane is exact between two pixels (avoid false occlusion on flat surfaces) */)
                 ->addUniformTextureReader(NORMAL_AMBIENT_TEX_UNIFORM_BINDING, TextureReader::build(normalAndAmbientTexture, TextureParam::buildNearest()))
-                ->addUniformTextureReader(NOISE_TEX_UNIFORM_BINDING, TextureReader::build(noiseTexture, TextureParam::buildRepeatNearest()))
                 ->addUniformTextureOutput(AO_TEX_UNIFORM_BINDING, ambientOcclusionTexture)
                 ->build();
     }
@@ -159,40 +147,10 @@ namespace urchin {
                     0.0f /* not used but necessary for shader data alignment on 16 bytes for arrays */);
             sample = sample.normalize();
 
-            float scale = (float)i / (float)config.kernelSamples;
-            scale = std::lerp(0.1f, 1.0f, scale * scale); //use square function to bring most of the samples closer to center
-            sample *= scale;
+            float progression = (float)i / (float)std::max(1u, config.kernelSamples - 1u);
+            sample *= std::lerp(0.5f, 1.0f, progression);
             ssaoKernel[i] = sample;
         }
-
-        if (DEBUG_EXPORT_SSAO_KERNEL) {
-            exportSVG(SystemInfo::homeDirectory() + "ssaoKernel.svg", ssaoKernel);
-        }
-    }
-
-    void AmbientOcclusionManager::generateNoiseTexture() {
-        unsigned int seed = 0; //no need to generate different random numbers at each start
-        std::uniform_real_distribution randomFloats(0.0f, 255.0f);
-        std::default_random_engine generator(seed);
-
-        std::vector<uint8_t> ssaoNoise;
-        ssaoNoise.reserve((std::size_t)config.noiseTextureSize * (std::size_t)config.noiseTextureSize * 4);
-        for (unsigned int i = 0; i < config.noiseTextureSize * config.noiseTextureSize; i++) {
-            ssaoNoise.emplace_back((uint8_t)(randomFloats(generator))); //x
-            ssaoNoise.emplace_back((uint8_t)(randomFloats(generator))); //y
-            ssaoNoise.emplace_back(0); //z
-            ssaoNoise.emplace_back(255); //w (not used)
-        }
-        noiseTexture = Texture::build("AO noise", config.noiseTextureSize, config.noiseTextureSize, TextureFormat::RGBA_8_UINT_NORM, ssaoNoise.data(), TransparencyData::buildOpaque(), TextureDataType::INT_8);
-    }
-
-    void AmbientOcclusionManager::exportSVG(std::string filename, const std::vector<Vector4<float>>& ssaoKernel) const {
-        SVGExporter svgExporter(std::move(filename));
-        svgExporter.addShape(std::make_unique<SVGCircle>(Point2(0.0f, 0.0f), 1.0f, BLUE));
-        for (const auto& kernel : ssaoKernel) {
-            svgExporter.addShape(std::make_unique<SVGCircle>(Point2(kernel.X, kernel.Y), 0.01f, LIME));
-        }
-        svgExporter.generateSVG();
     }
 
     float AmbientOcclusionManager::getAmbientOcclusionStrength() const {
@@ -201,13 +159,11 @@ namespace urchin {
 
     void AmbientOcclusionManager::updateConfig(const Config& config) {
         if (this->config.textureSize != config.textureSize ||
-                this->config.textureBits != config.textureBits ||
                 this->config.kernelSamples != config.kernelSamples ||
                 this->config.radius != config.radius ||
                 this->config.ambientOcclusionStrength != config.ambientOcclusionStrength ||
                 this->config.distanceStartAttenuation != config.distanceStartAttenuation ||
                 this->config.distanceEndAttenuation != config.distanceEndAttenuation ||
-                this->config.noiseTextureSize != config.noiseTextureSize ||
                 this->config.biasMultiplier != config.biasMultiplier ||
                 this->config.biasDistanceMultiplier != config.biasDistanceMultiplier ||
                 this->config.isBlurActivated != config.isBlurActivated ||
@@ -232,6 +188,9 @@ namespace urchin {
     void AmbientOcclusionManager::checkConfig() const {
         if (config.kernelSamples > KERNEL_SAMPLES_SHADER_LIMIT) {
             throw std::invalid_argument("Kernel samples value is limited to " + std::to_string(KERNEL_SAMPLES_SHADER_LIMIT) + ". Value: " + std::to_string(config.kernelSamples));
+        }
+        if (config.distanceStartAttenuation > config.distanceEndAttenuation) {
+            throw std::invalid_argument("Distance start attenuation (" + std::to_string(config.distanceStartAttenuation) + ") must be lower or equal to distance end attenuation (" + std::to_string(config.distanceEndAttenuation) + ")");
         }
     }
 

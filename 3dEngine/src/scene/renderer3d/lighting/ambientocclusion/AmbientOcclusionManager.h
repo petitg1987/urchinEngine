@@ -17,20 +17,14 @@ namespace urchin {
                 FULL_SIZE = 0,
                 HALF_SIZE = 1
             };
-            enum AOTextureBits {
-                AO_8_BITS,
-                AO_16_BITS
-            };
 
             struct Config {
                 AOTextureSize textureSize = HALF_SIZE;
-                AOTextureBits textureBits = AO_8_BITS;
                 unsigned int kernelSamples = 32;
                 float radius = 0.05f; //scope radius in units
                 float ambientOcclusionStrength = 0.4f;
                 float distanceStartAttenuation = 12.0f; //distance in units
                 float distanceEndAttenuation = 14.0f; //distance in units
-                unsigned int noiseTextureSize = 64;
                 float biasMultiplier = 0.002f;
                 float biasDistanceMultiplier = 1.9f;
                 bool isBlurActivated = true;
@@ -71,8 +65,6 @@ namespace urchin {
             void createOrUpdateRenderer();
             void createOrUpdateAOShader();
             void generateKernelSamples();
-            void generateNoiseTexture();
-            void exportSVG(std::string, const std::vector<Vector4<float>>&) const;
 
             int retrieveTextureSizeFactor() const;
 
@@ -83,8 +75,7 @@ namespace urchin {
             static constexpr uint32_t SSAO_KERNEL_UNIFORM_BINDING = 2;
             static constexpr uint32_t DEPTH_TEX_UNIFORM_BINDING = 3;
             static constexpr uint32_t NORMAL_AMBIENT_TEX_UNIFORM_BINDING = 4;
-            static constexpr uint32_t NOISE_TEX_UNIFORM_BINDING = 5;
-            static constexpr uint32_t AO_TEX_UNIFORM_BINDING = 6;
+            static constexpr uint32_t AO_TEX_UNIFORM_BINDING = 5;
 
             //general data
             Config config;
@@ -98,7 +89,6 @@ namespace urchin {
 
             //ambient occlusion shader
             std::unique_ptr<Shader> ambientOcclusionShader;
-            std::shared_ptr<Texture> noiseTexture;
             struct Projection {
                 alignas(16) Matrix4<float> inverseProjectionMatrix;
                 alignas(16) Matrix4<float> projectionMatrix;
