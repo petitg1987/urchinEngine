@@ -26,9 +26,6 @@ namespace urchin {
         nearPlane = camera.getNearPlane();
         farPlane = camera.getFarPlane();
 
-        projection.inverseProjectionMatrix = camera.getProjectionInverseMatrix();
-        projection.projectionMatrix = camera.getProjectionMatrix();
-
         createOrUpdateRenderingObjects();
     }
 
@@ -206,9 +203,13 @@ namespace urchin {
     void AmbientOcclusionManager::updateAOTexture(uint32_t frameCount, unsigned int numDependenciesToAOTexture, const Camera& camera) {
         ScopeProfiler sp(Profiler::graphic(), "updateAOTexture");
 
+        //projection must be updated at each frame because it contains the camera jitter (TAA), as the inverse projection view matrix
+        projection.inverseProjectionMatrix = camera.getProjectionInverseMatrix();
+        projection.projectionMatrix = camera.getProjectionMatrix();
         positioningData.inverseProjectionViewMatrix = camera.getProjectionViewInverseMatrix();
         positioningData.viewMatrix = camera.getViewMatrix();
         if (compute) {
+            compute->updateUniformData(PROJECTION_UNIFORM_BINDING, &projection);
             compute->updateUniformData(POSITIONING_DATA_UNIFORM_BINDING, &positioningData);
         }
 
